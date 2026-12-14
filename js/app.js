@@ -1,5 +1,5 @@
 // Osm ozdob pro Rakovník – logika hry
-import { HRA, INFO, TIPY, UVOD, OZDOBY, PATRA, STANOVISTE, FINALE, MISTA, RAK_MISTO, SPATNE, ZDROJE, HUDBA, TRASA } from "./data.js";
+import { HRA, INFO, TIPY, UVOD, OZDOBY, PATRA, STANOVISTE, FINALE, MISTA, RAK_MISTO, SPATNE, ZDROJE, HUDBA, TRASA, PREKVAPENI } from "./data.js";
 import { ozdobaSVG, siskaSVG, prechodySVG, ozdobaSamostatne } from "./ozdoby.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -26,14 +26,18 @@ const IKONA_TICHO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 /* ---------- Stav hry (ukládá se do telefonu) ---------- */
 const KLIC = "osm-ozdob-v1";
 function vychoziStav() {
-  return { zacatek: null, konec: null, penalizace: 0, pocetNapoved: 0, napovedy: {}, reseni: {}, prubeh: {}, hotovo: [], tym: "", zvuk: true, tipMapa: false, finale: { visi: {}, otevreno: false } };
+  return {
+    zacatek: null, konec: null, penalizace: 0, pocetNapoved: 0, napovedy: {}, reseni: {}, prubeh: {}, hotovo: [], tym: "", zvuk: true, tipMapa: false,
+    trest: { napoveda: 0, chyba: 0, poloha: 0 }, chyby: 0, poloha: {}, prekvapeni: [], hraId: null, zapis: null,
+    finale: { visi: {}, otevreno: false },
+  };
 }
 function nactiStav() {
   try {
     const d = JSON.parse(localStorage.getItem(KLIC) || "null");
     if (!d) return vychoziStav();
     const v = vychoziStav();
-    return { ...v, ...d, finale: { ...v.finale, ...(d.finale || {}) } };
+    return { ...v, ...d, trest: { ...v.trest, ...(d.trest || {}) }, finale: { ...v.finale, ...(d.finale || {}) } };
   } catch {
     return vychoziStav();
   }
@@ -57,14 +61,20 @@ function tik() {
   const t = $("#cas-text");
   if (t) t.textContent = formatCas(celkovyCas());
 }
-function pridejPenalizaci(min) {
+// druh: napoveda (nápověda i řešení), chyba (špatná odpověď), poloha (otevření úlohy bez GPS).
+function pridejPenalizaci(min, druh = "napoveda") {
   S.penalizace += min;
-  S.pocetNapoved += 1;
+  S.trest[druh] = (S.trest[druh] || 0) + min;
+  if (druh === "napoveda") S.pocetNapoved += 1;
+  if (druh === "chyba") S.chyby = (S.chyby || 0) + 1;
   uloz();
   const p = document.createElement("span");
   p.className = "plus";
   p.textContent = `+${min} min`;
   $("#cas").append(p);
+  $("#cas").classList.remove("trest");
+  void $("#cas").offsetWidth;
+  $("#cas").classList.add("trest");
   setTimeout(() => p.remove(), 2300);
   tik();
 }
@@ -72,42 +82,67 @@ const pfRok = () => { const d = new Date(); return d.getMonth() >= 9 ? d.getFull
 
 /* ---------- Zvuk: smyčky přes Web Audio, aby hrály bez mezery ---------- */
 const Zvuk = {
-  ctx: null, master: null, zdroj: null, aktualni: null, chtene: null, cache: {},
+  ctx: null, master: null, hudba: null, zdroj: null, aktualni: null, chtene: null, cache: new Map(), efekty: {}, tiche: null,
   odemkni() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
+      // iPhone: hrát i v tichém režimu, stejně jako video.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* starší Safari */ }
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.master.gain.value = S.zvuk ? 1 : 0;
       this.master.connect(this.ctx.destination);
+      this.hudba = this.ctx.createGain();
+      this.hudba.connect(this.master);
     }
-    if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
-    if (this.chtene && !this.zdroj) this.hraj(this.chtene);
+    if (iOS && !navigator.audioSession) this.tichaSmycka();
+    if (this.ctx.state !== "running") this.ctx.resume().then(() => this.navaz(), () => {});
+    this.navaz();
+  },
+  // Starší iPhony přepne do režimu přehrávání až tichá smyčka v prvku <audio>.
+  tichaSmycka() {
+    if (!this.tiche) {
+      this.tiche = new Audio("audio/ticho.mp3");
+      this.tiche.loop = true;
+      this.tiche.setAttribute("playsinline", "");
+    }
+    if (this.tiche.paused && !document.hidden && S.zvuk) this.tiche.play().catch(() => {});
+  },
+  navaz() {
+    if (this.chtene && !this.zdroj && this.aktualni !== this.chtene) this.hraj(this.chtene);
+  },
+  nacti(adresa) {
+    return fetch(adresa)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko)));
   },
   buffer(id) {
-    if (!this.cache[id]) {
-      this.cache[id] = fetch(`audio/${id}.mp3`)
-        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then((b) => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko)))
-        .catch((e) => { delete this.cache[id]; throw e; });
+    let p = this.cache.get(id);
+    if (p) this.cache.delete(id);
+    else {
+      p = this.nacti(`audio/${id}.mp3`);
+      p.catch(() => { if (this.cache.get(id) === p) this.cache.delete(id); });
     }
-    return this.cache[id];
+    this.cache.set(id, p);
+    // Rozbalená hudba zabírá v telefonu hodně paměti, proto držíme jen dvě poslední skladby.
+    while (this.cache.size > 2) this.cache.delete(this.cache.keys().next().value);
+    return p;
   },
   async hraj(id, znovu = false) {
     this.chtene = id;
     if (!this.ctx) return;
-    if (this.aktualni === id && this.zdroj && !znovu) return;
+    if (this.aktualni === id && !znovu) return;
     this.aktualni = id;
     let buf;
-    try { buf = await this.buffer(id); } catch { this.aktualni = null; return; }
-    if (this.chtene !== id) return;
+    try { buf = await this.buffer(id); } catch { if (this.aktualni === id) this.aktualni = null; return; }
+    if (this.chtene !== id || this.aktualni !== id) return;
     const t = this.ctx.currentTime;
     this.ztlum(1.2);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.9, t + 1.5);
-    g.connect(this.master);
+    g.connect(this.hudba);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -137,8 +172,34 @@ const Zvuk = {
     S.zvuk = zap;
     uloz();
     if (zap) this.odemkni();
+    else this.tiche?.pause();
     if (this.master) this.master.gain.setTargetAtTime(zap ? 1 : 0, this.ctx.currentTime, 0.08);
     ikonaZvuku();
+  },
+  // Krátký zvuk z audio/efekty. Hudba se na tu chvíli ztiší.
+  async efekt(nazev, hlasitost = 1) {
+    if (!this.ctx || !S.zvuk) return 0;
+    let p = this.efekty[nazev];
+    if (!p) {
+      p = this.efekty[nazev] = this.nacti(`audio/efekty/${nazev}.mp3`);
+      p.catch(() => { delete this.efekty[nazev]; });
+    }
+    let buf;
+    try { buf = await p; } catch { return 0; }
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    g.gain.value = hlasitost;
+    src.buffer = buf;
+    src.connect(g);
+    g.connect(this.master);
+    const h = this.hudba.gain;
+    h.cancelScheduledValues(t);
+    h.setTargetAtTime(0.3, t, 0.06);
+    h.setTargetAtTime(1, t + buf.duration, 0.4);
+    src.start(t);
+    return buf.duration;
+  },
+  predNacti(nazvy) {
+    nazvy.forEach((n) => fetch(`audio/efekty/${n}.mp3`).catch(() => {}));
   },
   cink(vyska = 1) {
     if (!this.ctx || !S.zvuk || this.ctx.state !== "running") return;
@@ -153,6 +214,18 @@ const Zvuk = {
       o.connect(g); g.connect(this.master);
       o.start(t); o.stop(t + 1.2);
     });
+  },
+  tuk(vyska = 1) {
+    if (!this.ctx || !S.zvuk || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(560 * vyska, t);
+    o.frequency.exponentialRampToValueAtTime(280 * vyska, t + 0.06);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + 0.1);
   },
   bum() {
     if (!this.ctx || !S.zvuk || this.ctx.state !== "running") return;
@@ -170,12 +243,17 @@ const Zvuk = {
 function ikonaZvuku() {
   const b = $("#btn-zvuk");
   b.innerHTML = S.zvuk ? IKONA_ZVUK : IKONA_TICHO;
-  b.setAttribute("aria-label", S.zvuk ? "Vypnout hudbu" : "Zapnout hudbu");
+  b.setAttribute("aria-label", S.zvuk ? "Vypnout zvuk" : "Zapnout zvuk");
 }
 document.addEventListener("visibilitychange", () => {
   if (!Zvuk.ctx) return;
-  if (document.hidden) Zvuk.ctx.suspend().catch(() => {});
-  else Zvuk.ctx.resume().catch(() => {});
+  if (document.hidden) {
+    Zvuk.ctx.suspend().catch(() => {});
+    Zvuk.tiche?.pause();
+  } else {
+    Zvuk.ctx.resume().catch(() => {});
+    if (Zvuk.tiche && S.zvuk) Zvuk.tiche.play().catch(() => {});
+  }
 });
 
 /* ---------- Poloha ---------- */
@@ -185,10 +263,23 @@ const Poloha = {
     if (this.id !== null) return;
     if (!("geolocation" in navigator)) { this.chyba = { code: 0 }; return; }
     this.id = navigator.geolocation.watchPosition(
-      (p) => { this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; this.chyba = null; this.posluchaci.forEach((f) => f()); },
+      (p) => { this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() }; this.chyba = null; this.posluchaci.forEach((f) => f()); },
       (e) => { if (e.code === 3 && this.pos) return; this.chyba = e; this.posluchaci.forEach((f) => f()); },
       { enableHighAccuracy: true, maximumAge: 4000, timeout: 30000 },
     );
+  },
+  // Počká na čerstvou polohu (nejdéle ms). Vrátí poslední známou, nebo null.
+  cekej(ms) {
+    this.start();
+    const cerstva = () => this.pos && Date.now() - this.pos.t < 15000;
+    const konec = () => cerstva() || (this.chyba && this.chyba.code !== 3);
+    if (konec()) return Promise.resolve(this.pos);
+    return new Promise((ok) => {
+      const hotovo = () => { clearTimeout(cas); this.posluchaci.delete(f); ok(this.pos); };
+      const f = () => { if (konec()) hotovo(); };
+      const cas = setTimeout(hotovo, ms);
+      this.posluchaci.add(f);
+    });
   },
 };
 function vzdalenost(a, b) {
@@ -263,6 +354,86 @@ function potvrd({ nadpis, text, ano = "Ano", ne = "Zpět", nebezpecne = false })
   });
 }
 
+/* ---------- Tahání prstem a přelety (písmena, ozdoby) ---------- */
+// Krátké klepnutí zavolá klik(el). Posun o pár pixelů vytáhne „ducha“, který jede kousek nad prstem,
+// aby byl vidět. Po puštění dostane pust(el, duch, bod). U okraje obrazovky se stránka sama posouvá.
+function tahatelne(koren, selektor, { klik, zacni, nad, pust }) {
+  let t = null, raf = 0;
+  const bodDucha = (e) => ({ x: e.clientX, y: e.clientY - (e.pointerType === "mouse" ? 0 : 38) });
+  const posouvej = () => {
+    if (!t?.duch) return;
+    const okraj = 80, h = innerHeight;
+    const v = t.y < okraj + 50 ? -(okraj + 50 - t.y) / 5 : t.y > h - okraj ? (t.y - (h - okraj)) / 5 : 0;
+    if (v) { scrollBy(0, v); nad?.(t.el, t.bod); }
+    raf = requestAnimationFrame(posouvej);
+  };
+  koren.addEventListener("pointerdown", (e) => {
+    if (t || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const el = e.target.closest(selektor);
+    if (!el || !koren.contains(el) || el.disabled) return;
+    t = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY, duch: null, bod: null };
+    try { el.setPointerCapture(e.pointerId); } catch { /* nic */ }
+  });
+  koren.addEventListener("pointermove", (e) => {
+    if (!t || e.pointerId !== t.id) return;
+    if (!t.duch) {
+      if (Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 8) return;
+      t.duch = zacni(t.el);
+      if (!t.duch) { t = null; return; }
+      raf = requestAnimationFrame(posouvej);
+    }
+    t.y = e.clientY;
+    t.bod = bodDucha(e);
+    t.duch.style.left = `${t.bod.x}px`;
+    t.duch.style.top = `${t.bod.y}px`;
+    nad?.(t.el, t.bod);
+  });
+  const konec = (e, zruseno) => {
+    if (!t || e.pointerId !== t.id) return;
+    const { el, duch, bod } = t;
+    t = null;
+    cancelAnimationFrame(raf);
+    if (!duch) { if (!zruseno) klik(el); return; }
+    pust(el, duch, zruseno ? null : bod);
+  };
+  koren.addEventListener("pointerup", (e) => konec(e, false));
+  koren.addEventListener("pointercancel", (e) => konec(e, true));
+  // Klávesnice: Enter a mezerník posílají click bez pointer událostí.
+  koren.addEventListener("click", (e) => {
+    if (e.detail !== 0) return;
+    const el = e.target.closest(selektor);
+    if (el && koren.contains(el) && !el.disabled) klik(el);
+  });
+}
+// Střed a velikost prvku na obrazovce. U natočených písmen bereme skutečnou šířku, ne obal.
+function obdelnik(el, rozmerPodleRozlozeni = false) {
+  const r = el.getBoundingClientRect();
+  return {
+    cx: r.left + r.width / 2, cy: r.top + r.height / 2,
+    w: rozmerPodleRozlozeni ? el.offsetWidth || r.width : r.width,
+    h: rozmerPodleRozlozeni ? el.offsetHeight || r.height : r.height,
+  };
+}
+// Kopie prvku přeletí z jednoho místa na druhé. Skutečný prvek mezitím počká skrytý.
+// pismo = [velikost písma na začátku, na konci] v px, aby písmeno dosedlo ve správné velikosti.
+function preletni(html, z, na, { ms = 380, trida = "", rotZ = 0, rotNa = 0, krivka = "cubic-bezier(.3,.8,.3,1)", pismo = null } = {}) {
+  if (!z || !na || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  const el = document.createElement("div");
+  el.className = `letec ${trida}`;
+  el.innerHTML = html;
+  Object.assign(el.style, { left: `${z.cx - z.w / 2}px`, top: `${z.cy - z.h / 2}px`, width: `${z.w}px`, height: `${z.h}px` });
+  document.body.append(el);
+  const m = na.w / z.w, a = { transform: `rotate(${rotZ}deg)` }, b = { transform: `translate(${na.cx - z.cx}px, ${na.cy - z.cy}px) scale(${m}) rotate(${rotNa}deg)` };
+  if (pismo?.[0] && pismo?.[1]) { a.fontSize = `${pismo[0]}px`; b.fontSize = `${pismo[1] / m}px`; }
+  const anim = el.animate([a, b], { duration: ms, easing: krivka, fill: "forwards" });
+  return anim.finished.catch(() => {}).then(() => el.remove());
+}
+// Rámeček nakreslené ozdoby (SVG 100 × 120 je v prvku vycentrované), aby přelet dosedl přesně.
+function ramOzdoby(el) {
+  const o = obdelnik(el), k = Math.min(o.w / 5, o.h / 6);
+  return { cx: o.cx, cy: o.cy, w: 5 * k, h: 6 * k };
+}
+
 /* ---------- Navigace mezi obrazovkami ---------- */
 let aktualni = { obr: "uvod", param: null };
 let uklid = [];
@@ -329,6 +500,49 @@ function predNacti(id) {
   adresy.forEach((u) => fetch(u).catch(() => {}));
 }
 
+/* ---------- Skrytá překvapení v obrázcích ---------- */
+const POCET_PREKVAPENI = Object.values(PREKVAPENI).reduce((a, p) => a + p.length, 0);
+// Klepnutí převede na procenta obrázku 3 : 4, i když je obrázek oříznutý (object-fit: cover).
+function bodVObrazku(el, e) {
+  const r = el.getBoundingClientRect(), k = Math.max(r.width / 3, r.height / 4);
+  const dw = 3 * k, dh = 4 * k, ox = (r.width - dw) / 2, oy = (r.height - dh) / 2;
+  return { x: ((e.clientX - r.left - ox) / dw) * 100, y: ((e.clientY - r.top - oy) / dh) * 100, r, dw, dh, ox, oy };
+}
+function zkusPrekvapeni(el, sada, e) {
+  const seznam = PREKVAPENI[sada];
+  if (!seznam) return false;
+  const b = bodVObrazku(el, e), tolerance = (22 / b.dw) * 100;
+  let nej = -1, nd = Infinity;
+  seznam.forEach((p, i) => {
+    const d = Math.hypot(p.x - b.x, ((p.y - b.y) * 4) / 3);
+    if (d <= Math.max(p.r, tolerance) && d < nd) { nd = d; nej = i; }
+  });
+  if (nej < 0) return false;
+  const p = seznam[nej];
+  Zvuk.efekt(Array.isArray(p.zvuk) ? p.zvuk[Math.floor(Math.random() * p.zvuk.length)] : p.zvuk);
+  bublina(el, { x: ((b.ox + (p.x / 100) * b.dw) / b.r.width) * 100, y: ((b.oy + (p.y / 100) * b.dh) / b.r.height) * 100 }, p.text);
+  navigator.vibrate?.(20);
+  const klic = `${sada}:${nej}`;
+  if (!S.prekvapeni.includes(klic)) {
+    S.prekvapeni.push(klic);
+    uloz();
+    if (S.prekvapeni.length === 1) setTimeout(() => hlaska(`První skryté překvapení! V obrázcích jich je celkem ${POCET_PREKVAPENI}.`, 4200), 700);
+  }
+  return true;
+}
+// Citoslovce, které vyskočí nad místem v obrázku.
+function bublina(el, bod, text) {
+  if (!text) return;
+  const d = document.createElement("div");
+  d.className = "citoslovce";
+  d.textContent = text;
+  d.style.left = `${Math.min(86, Math.max(14, bod.x))}%`;
+  d.style.top = `${Math.max(6, bod.y)}%`;
+  el.append(d);
+  setTimeout(() => d.remove(), 1900);
+}
+const zvukySady = (sada) => [...new Set((PREKVAPENI[sada] || []).flatMap((p) => [].concat(p.zvuk)))];
+
 /* ---------- Úvod ---------- */
 function obrUvod() {
   const rozehrano = S.zacatek && !S.finale.otevreno;
@@ -367,7 +581,7 @@ function obrPribeh() {
     <div class="pribeh">${odstavce(UVOD)}</div>
     <div class="karta">
       <label for="tym"><h3>Jak se jmenuje váš tým?</h3></label>
-      <p class="tlumeny mensi">Nepovinné. Jméno se objeví na obrázku, který na konci můžete sdílet.</p>
+      <p class="tlumeny mensi">Nepovinné. Jméno se objeví na obrázku, který na konci můžete sdílet, a v tabulce výsledků, pokud se do ní zapíšete.</p>
       <input id="tym" class="pole" maxlength="28" autocomplete="off" placeholder="Třeba Rakovničtí raci" value="${esc(S.tym)}">
     </div>
     <p class="tlumeny mensi">Čas se začne počítat, jakmile klepnete na tlačítko.</p>
@@ -377,6 +591,7 @@ function obrPribeh() {
 function startHry() {
   S.tym = ($("#tym")?.value || "").trim().slice(0, 28);
   if (!S.zacatek) S.zacatek = Date.now();
+  if (!S.hraId) S.hraId = novyId();
   uloz();
   Zvuk.odemkni();
   Zvuk.hraj("01-nesem");
@@ -502,18 +717,28 @@ function klikZnacka(id) {
     else zOknaNa("stanoviste", cil);
   });
 }
-async function naMiste() {
-  const cil = cilTrasy();
-  if (Poloha.pos) {
-    const d = vzdalenost(Poloha.pos, cil);
-    if (d > 120 + Math.min(Poloha.pos.acc, 100)) {
+async function naMiste(tlacitko) {
+  const cil = cilTrasy(), klic = cil.id ?? 9;
+  if (!S.poloha[klic]) {
+    const b = tlacitko instanceof HTMLElement ? tlacitko : null, popisek = b?.textContent;
+    if (b) { b.disabled = true; b.textContent = "Ověřujeme polohu…"; }
+    const pos = await Poloha.cekej(6000);
+    if (b) { b.disabled = false; b.textContent = popisek; }
+    const d = pos ? vzdalenost(pos, cil) : null;
+    if (d != null && d <= 120 + Math.min(pos.acc, 100)) S.poloha[klic] = "gps";
+    else {
       const ok = await potvrd({
         nadpis: "Jste opravdu na místě?",
-        text: `Podle GPS zbývá do cíle ještě asi ${zaokrouhli(d)} m. Odpověď se hledá přímo na místě, proto je lepší nejdřív dojít.`,
-        ano: "Přesto otevřít", ne: "Ještě jdeme",
+        text: (d != null
+          ? `Podle GPS zbývá do cíle ještě asi ${zaokrouhli(d)} m.`
+          : "Polohu se nepodařilo ověřit.") + ` Odpověď najdete jen přímo na místě. Když úlohu otevřete už teď, přidá vám to k času ${minutAk(HRA.trestPoloha)}.`,
+        ano: `Otevřít (+${HRA.trestPoloha} min)`, ne: "Ještě jdeme",
       });
       if (!ok) return;
+      S.poloha[klic] = "rucne";
+      pridejPenalizaci(HRA.trestPoloha, "poloha");
     }
+    uloz();
   }
   zobraz(cil.id ? "stanoviste" : "finale", cil.id);
 }
@@ -529,6 +754,9 @@ function obrStanoviste(param) {
     <div id="uloha"></div>
   </section>`;
   pustVidea();
+  const hlava = $(".st-hlava");
+  hlava.addEventListener("click", (e) => zkusPrekvapeni(hlava, st.video, e));
+  Zvuk.predNacti(zvukySady(st.video));
   if (S.hotovo.includes(id)) vykresliUspech(st, false);
   else vykresliUlohu(st);
   predNacti(id + 1);
@@ -546,9 +774,13 @@ function vykresliUlohu(st) {
   TYPY[u.typ](st, $("#interakce"));
   vykresliNapovedy(st.id, u.napovedy.map((t) => ({ text: () => t })), { text: u.reseni, akce: () => vyreseno(st) });
 }
-function spatne(text) {
+function spatne(text, trest = true) {
   const z = $("#zprava"), k = $("#uloha-karta");
-  if (z) { z.className = "zprava"; z.textContent = text || SPATNE[Math.floor(Math.random() * SPATNE.length)]; }
+  if (trest) pridejPenalizaci(HRA.trestChyba, "chyba");
+  if (z) {
+    z.className = "zprava";
+    z.innerHTML = esc(text || SPATNE[Math.floor(Math.random() * SPATNE.length)]) + (trest ? ` <span class="trest-stitek">+${HRA.trestChyba} min</span>` : "");
+  }
   if (k) { k.classList.remove("chyba-tres"); void k.offsetWidth; k.classList.add("chyba-tres"); }
   navigator.vibrate?.(80);
   Zvuk.bum();
@@ -558,6 +790,7 @@ function mulberry(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+let vedleVysvetleno = false;
 const TYPY = {
   text(st, el) {
     const u = st.uloha;
@@ -592,7 +825,8 @@ const TYPY = {
     });
     $("#over", el).addEventListener("click", () => {
       if (n === st.uloha.spravne) vyreseno(st);
-      else spatne(n === 0 ? "Nejdřív nastavte číslo tlačítky plus a minus." : null);
+      else if (n === 0) spatne("Nejdřív nastavte číslo tlačítky plus a minus.", false);
+      else spatne();
     });
   },
 
@@ -646,6 +880,7 @@ const TYPY = {
       const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
       const blizko = (body, rr) => body.some(([bx, by]) => Math.hypot(bx - x, by - y) <= Math.max(rr, 24 / k));
       const i = u.chyby.findIndex((c, j) => !nalez.has(j) && blizko(c.body, c.r));
+      const bod = { x: (x / u.sirka) * 100, y: (y / u.vyska) * 100 };
       if (i >= 0) {
         nalez.add(i);
         S.prubeh[st.id] = [...nalez];
@@ -653,6 +888,8 @@ const TYPY = {
         krouzek(i);
         tecky();
         Zvuk.cink(1 + nalez.size * 0.12);
+        const c = u.chyby[i];
+        if (c.zvuk) { Zvuk.efekt(c.zvuk); bublina(plocha, bod, c.citoslovce); }
         navigator.vibrate?.(40);
         if (nalez.size === u.chyby.length) { hlaska("Všechny tři chyby jsou venku!"); setTimeout(() => vyreseno(st), 900); }
         else hlaska(`Správně, ${u.chyby[i].nazev}. Zbývá ${u.chyby.length - nalez.size}.`);
@@ -660,13 +897,20 @@ const TYPY = {
       }
       if (u.chyby.some((c, j) => nalez.has(j) && blizko(c.body, c.r))) { hlaska("Tuhle chybu už máte."); return; }
       const o = u.ostatni.find((o) => blizko(o.body, o.r));
-      if (o) { hlaska(o.text, 3800); return; }
+      if (o?.zvuk) { Zvuk.efekt(o.zvuk); bublina(plocha, bod, o.citoslovce); }
+      if (o?.vtip) { hlaska(o.text, 3800); return; }
+      // Ťuknutí vedle je špatná odpověď, stojí minutu.
       const v = document.createElement("div");
       v.className = "vedle";
-      v.style.left = `${(x / u.sirka) * 100}%`;
-      v.style.top = `${(y / u.vyska) * 100}%`;
+      v.style.left = `${bod.x}%`;
+      v.style.top = `${bod.y}%`;
+      v.innerHTML = `<b>+${HRA.trestChyba}</b>`;
       plocha.append(v);
-      setTimeout(() => v.remove(), 650);
+      setTimeout(() => v.remove(), 1100);
+      pridejPenalizaci(HRA.trestChyba, "chyba");
+      Zvuk.bum();
+      if (o) hlaska(`${o.text} Stojí to minutu.`, 3800);
+      else if (!vedleVysvetleno) { vedleVysvetleno = true; hlaska("Tady chyba není. Každé klepnutí vedle přidá minutu.", 4200); }
     });
     $("#zoom", el).addEventListener("click", (e) => {
       const z = plocha.classList.toggle("zoom");
@@ -676,34 +920,106 @@ const TYPY = {
 
   pismena(st, el) {
     const u = st.uloha, n = u.pismena.length, rnd = mulberry(11);
-    const slovo = [];
-    el.innerHTML = `<div class="sloty" id="sloty">${u.pismena.map((_, i) => `<button type="button" class="slot" data-s="${i}" aria-label="Pozice ${i + 1}"></button>`).join("")}</div>
-      <div class="snih-pismena">${u.pismena.map((p, i) => {
-        const sl = i % 4, rd = Math.floor(i / 4);
-        return `<button type="button" class="pismeno" data-p="${i}" style="left:${sl * 24 + 1 + rnd() * 6}%;top:${rd * 48 + 4 + rnd() * 12}%;--r:${Math.round(rnd() * 28 - 14)}deg">${p}</button>`;
-      }).join("")}</div>
-      <button type="button" class="btn druhy maly" id="vratit">Vrátit všechna písmena</button>`;
-    const prekresli = () => {
-      $$(".slot", el).forEach((s, i) => { const p = slovo[i]; s.textContent = p != null ? u.pismena[p] : ""; s.classList.toggle("plny", p != null); });
-      $$(".pismeno", el).forEach((b) => b.classList.toggle("pouzite", slovo.includes(Number(b.dataset.p))));
+    const ulozeno = S.prubeh[st.id];
+    // okna[i] = index písmene v okénku i, null = prázdné okénko
+    const okna = Array.isArray(ulozeno) && ulozeno.length === n ? ulozeno.slice() : Array(n).fill(null);
+    const misto = u.pismena.map((_, i) => ({ x: (i % 4) * 24 + 1 + rnd() * 6, y: Math.floor(i / 4) * 48 + 4 + rnd() * 12, r: Math.round(rnd() * 28 - 14) }));
+    el.innerHTML = `<div class="sloty" id="sloty">${u.pismena.map((_, i) => `<div class="slot" data-s="${i}" aria-label="Okénko ${i + 1}"></div>`).join("")}</div>
+      <div class="snih-pismena" id="snih-p">${u.pismena.map((p, i) => `<button type="button" class="pismeno dlazdice" data-p="${i}" style="--x:${misto[i].x}%;--y:${misto[i].y}%;--r:${misto[i].r}deg" aria-label="Písmeno ${p}">${p}</button>`).join("")}</div>
+      <div class="pismena-ovladani">
+        <button type="button" class="btn druhy maly" id="vratit">Vrátit písmena</button>
+        <button type="button" class="btn maly" id="over-slovo" disabled>Ověřit slovo</button>
+      </div>`;
+    const sloty = $$(".slot", el), snih = $("#snih-p", el), dlazdice = $$(".pismeno", el), over = $("#over-slovo", el);
+    okna.forEach((p, i) => { if (p != null) sloty[i].append(dlazdice[p]); });
+    const kde = (p) => okna.indexOf(p);
+    const ulozOkna = () => {
+      S.prubeh[st.id] = okna.slice();
+      uloz();
+      sloty.forEach((s, i) => s.classList.toggle("plny", okna[i] != null));
+      over.disabled = okna.includes(null);
+      const z = $("#zprava");
+      if (z && !z.classList.contains("ok")) z.textContent = "";
     };
-    el.addEventListener("click", (e) => {
-      const p = e.target.closest(".pismeno"), s = e.target.closest(".slot");
-      if (p && slovo.length < n) {
-        slovo.push(Number(p.dataset.p));
-        prekresli();
-        if (slovo.length === n) {
-          if (slovo.map((i) => u.pismena[i]).join("") === u.spravne) setTimeout(() => vyreseno(st), 350);
-          else spatne("Takové slovo knížka nezná. Klepnutím na písmeno v řádku ho vrátíte do sněhu.");
+    const tvar = (p) => {
+      const o = obdelnik(dlazdice[p], true);
+      o.rot = kde(p) >= 0 ? 0 : misto[p].r;
+      o.f = parseFloat(getComputedStyle(dlazdice[p]).fontSize);
+      return o;
+    };
+    // Přesune písmeno p do okénka cil (nebo do sněhu, když je cil null) a nechá ho tam přeletět.
+    const presun = (p, cil, z = null, ms = 340) => {
+      const b = dlazdice[p], odkud = z || tvar(p);
+      if (kde(p) >= 0) okna[kde(p)] = null;
+      if (cil == null) snih.append(b);
+      else { okna[cil] = p; sloty[cil].append(b); }
+      b.style.visibility = "hidden";
+      const na = tvar(p);
+      return preletni(u.pismena[p], odkud, na, { ms, trida: "dlazdice", rotZ: odkud.rot || 0, rotNa: na.rot, pismo: [odkud.f, na.f] })
+        .then(() => { b.style.visibility = ""; });
+    };
+    const okenkoNa = (bod) => {
+      let nej = null, nd = Infinity;
+      sloty.forEach((s) => {
+        const r = s.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - bod.x, r.top + r.height / 2 - bod.y);
+        if (d < nd) { nd = d; nej = s; }
+      });
+      return nej && nd < Math.max(44, nej.offsetWidth * 0.9) ? Number(nej.dataset.s) : null;
+    };
+    tahatelne(el, ".pismeno", {
+      klik(b) {
+        const p = Number(b.dataset.p);
+        if (kde(p) >= 0) presun(p, null);
+        else {
+          const volne = okna.indexOf(null);
+          if (volne < 0) { hlaska("Okénka jsou plná. Klepnutím na písmeno v okénku ho vrátíte do sněhu."); return; }
+          presun(p, volne);
         }
-      } else if (s && slovo[Number(s.dataset.s)] != null) {
-        slovo.splice(Number(s.dataset.s), 1);
-        prekresli();
-      } else if (e.target.closest("#vratit")) {
-        slovo.length = 0;
-        prekresli();
-      }
+        Zvuk.tuk();
+        ulozOkna();
+      },
+      zacni(b) {
+        const d = document.createElement("div");
+        d.className = "duch dlazdice";
+        d.textContent = b.textContent;
+        document.body.append(d);
+        b.style.visibility = "hidden";
+        Zvuk.tuk(0.8);
+        return d;
+      },
+      nad(b, bod) {
+        const i = okenkoNa(bod);
+        sloty.forEach((s, j) => s.classList.toggle("nad", j === i));
+      },
+      pust(b, duch, bod) {
+        sloty.forEach((s) => s.classList.remove("nad"));
+        const p = Number(b.dataset.p), odkud = kde(p), z = obdelnik(duch);
+        z.w = 52 * 1.15; z.h = 56 * 1.15; z.f = parseFloat(getComputedStyle(duch).fontSize) * 1.15;
+        duch.remove();
+        b.style.visibility = "";
+        const cil = bod ? okenkoNa(bod) : null;
+        if (cil == null) presun(p, null, z, 300);
+        else if (cil !== odkud) {
+          const q = okna[cil];
+          if (q != null) presun(q, odkud >= 0 ? odkud : null);
+          presun(p, cil, z, 260);
+        } else presun(p, cil, z, 220);
+        Zvuk.tuk(1.2);
+        ulozOkna();
+      },
     });
+    $("#vratit", el).addEventListener("click", () => {
+      okna.forEach((p) => { if (p != null) presun(p, null); });
+      ulozOkna();
+    });
+    over.addEventListener("click", () => {
+      if (okna.includes(null)) return;
+      if (okna.map((i) => u.pismena[i]).join("") === u.spravne) {
+        sloty.forEach((s, i) => setTimeout(() => s.classList.add("hura"), i * 70));
+        setTimeout(() => vyreseno(st), 700);
+      } else spatne("Takové slovo knížka nezná. Písmena můžete přeházet tažením.");
+    });
+    ulozOkna();
   },
 };
 
@@ -845,7 +1161,7 @@ function otevriMenu() {
       ${S.zacatek && !S.finale.otevreno ? `<button class="btn druhy plny" data-m="mapa">Mapa</button><button class="btn druhy plny" data-m="krabice">Krabice s ozdobami</button>` : ""}
       ${S.finale.otevreno ? `<button class="btn druhy plny" data-m="vysledek">Náš výsledek</button>` : ""}
       <button class="btn druhy plny" data-m="navod">Jak se hraje</button>
-      <button class="btn druhy plny" data-m="zvuk">${S.zvuk ? "Vypnout hudbu" : "Zapnout hudbu"}</button>
+      <button class="btn druhy plny" data-m="zvuk">${S.zvuk ? "Vypnout zvuk" : "Zapnout zvuk"}</button>
       <button class="btn druhy plny" data-m="zdroje">Zdroje a licence</button>
       ${S.zacatek ? `<button class="btn druhy plny" data-m="znovu">Začít hru znovu</button>` : ""}
     </div>`);
@@ -857,7 +1173,7 @@ function otevriMenu() {
     else if (m === "krabice") otevriKrabici();
     else if (m === "navod") otevriNavod();
     else if (m === "zdroje") otevriZdroje();
-    else if (m === "zvuk") { Zvuk.nastav(!S.zvuk); b.textContent = S.zvuk ? "Vypnout hudbu" : "Zapnout hudbu"; if (S.zvuk) Zvuk.hraj(Zvuk.chtene || hudbaNaMape()); }
+    else if (m === "zvuk") { Zvuk.nastav(!S.zvuk); b.textContent = S.zvuk ? "Vypnout zvuk" : "Zapnout zvuk"; if (S.zvuk) Zvuk.hraj(Zvuk.chtene || hudbaNaMape()); }
     else if (m === "znovu") zavriOkno().then(resetHry);
   });
 }
@@ -869,7 +1185,7 @@ function otevriNavod() {
 function otevriZdroje() {
   otevriOkno(`<div class="okno-hlava"><h2>Zdroje a licence</h2><button class="zavrit" data-zavrit aria-label="Zavřít">×</button></div>
     <ul class="zdroje">${ZDROJE.map((z) => `<li>${z}</li>`).join("")}</ul>
-    <p class="tlumeny mensi">Hra nesbírá žádné osobní údaje. Postup, čas i fotka zůstávají jen ve vašem telefonu. Polohu aplikace používá jen k tomu, aby ukázala vzdálenost k dalšímu stanovišti, a nikam ji neposílá.</p>`);
+    <p class="tlumeny mensi">${HRA.databaze ? `Postup hry a čas zůstávají ve vašem telefonu. Do tabulky výsledků se dostane jen to, co na konci sami odešlete: název týmu, čas, trestné minuty, počet míst ověřených přes GPS a fotka, pokud ji se souhlasem přidáte. Výsledky a fotky spravuje tvůrce hry v Google Tabulce a na Google Disku a smaže je nejpozději ${esc(HRA.uchovani)}. Dřívější smazání si můžete vyžádat na adrese ${esc(HRA.kontakt)}.` : "Hra nesbírá žádné osobní údaje. Postup, čas i fotka zůstávají jen ve vašem telefonu."} Polohu aplikace potřebuje jen k tomu, aby ukázala vzdálenost k dalšímu stanovišti a ověřila, že jste na místě. Samotnou polohu nikam neposílá.</p>`);
 }
 async function resetHry() {
   const ok = await potvrd({ nadpis: "Začít znovu?", text: "Smaže se postup i čas a hra začne od začátku.", ano: "Ano, začít znovu", ne: "Ne, zpět", nebezpecne: true });
@@ -886,7 +1202,7 @@ async function resetHry() {
 }
 
 /* ---------- Finále u stromu ---------- */
-let vybrana = null, posledniHacek = null;
+let vybrana = null;
 const proc = (h) => `left:${(h.x / 864) * 100}%;top:${(h.y / 1152) * 100}%`;
 function obrFinale() {
   Zvuk.hraj(FINALE.hudba);
@@ -909,8 +1225,15 @@ function obrFinale() {
     <div id="f-dal"></div>
   </section>`;
   vybrana = null;
-  posledniHacek = null;
   vykresliStrom();
+  Zvuk.predNacti(zvukySady("strom"));
+  $("#strom").addEventListener("click", (e) => {
+    if (e.target.closest(".darek-pulz")) { otevritDarek(); return; }
+    const h = !S.finale.otevreno && e.target.closest(".hacek");
+    if (h && vybrana) { zkusPovesit(vybrana, Number(h.dataset.h)); return; }
+    if (zkusPrekvapeni($("#strom"), "strom", e)) return;
+    if (h && !h.classList.contains("plny")) hlaska("Nejdřív vyberte ozdobu v krabici pod stromem.");
+  });
   if (otevreno) {
     pridejRaka(true);
     const v = $("#strom video");
@@ -924,18 +1247,11 @@ function obrFinale() {
     { text: () => "Jednu ozdobu jsme pověsili za vás.", akce: povesJednu },
   ], null);
   nastavTahani();
-  $("#strom").addEventListener("click", (e) => {
-    if (e.target.closest(".darek-pulz")) { otevritDarek(); return; }
-    const h = e.target.closest(".hacek");
-    if (!h) return;
-    if (!vybrana) { hlaska("Nejdřív vyberte ozdobu v krabici pod stromem."); return; }
-    zkusPovesit(vybrana, Number(h.dataset.h));
-  });
   if (Object.keys(S.finale.visi).length === 8) vseVisi(false);
 }
 function vykresliStrom() {
   const visi = S.finale.visi;
-  $("#na-strome").innerHTML = Object.entries(visi).map(([i, o]) => `<div class="na-strome ${o === "hvezda" ? "hvezda" : ""} ${Number(i) === posledniHacek ? "nova" : ""}" data-o="${o}" style="${proc(HACKY[i])}">${ozdobaSVG(o)}</div>`).join("");
+  $("#na-strome").innerHTML = Object.entries(visi).map(([i, o]) => `<div class="na-strome ${o === "hvezda" ? "hvezda" : ""}" data-o="${o}" data-h="${i}" style="${proc(HACKY[i])}">${ozdobaSVG(o)}</div>`).join("");
   $$(".hacek").forEach((b) => {
     const plny = visi[b.dataset.h] != null;
     b.classList.toggle("plny", plny);
@@ -947,43 +1263,38 @@ function vykresliStrom() {
   fk.innerHTML = PORADI.map((o) => `<button type="button" data-o="${o}" class="${naStrome.includes(o) ? "prazdna" : ""} ${vybrana === o ? "vybrana" : ""}" aria-label="${OZDOBY[o].nazev}">${ozdobaSVG(o)}</button>`).join("");
 }
 function nastavTahani() {
-  const fk = $("#fk");
-  let tah = null;
-  fk.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("button[data-o]");
-    if (!b || b.classList.contains("prazdna")) return;
-    tah = { o: b.dataset.o, x: e.clientX, y: e.clientY, el: null, id: e.pointerId };
-    try { fk.setPointerCapture(e.pointerId); } catch { /* nic */ }
-  });
-  fk.addEventListener("pointermove", (e) => {
-    if (!tah || e.pointerId !== tah.id) return;
-    if (!tah.el && Math.hypot(e.clientX - tah.x, e.clientY - tah.y) > 10) {
-      tah.el = document.createElement("div");
-      tah.el.className = "tazena";
-      tah.el.innerHTML = ozdobaSVG(tah.o);
-      document.body.append(tah.el);
-      vybrana = tah.o;
-      zvyrazni();
-    }
-    if (tah.el) { tah.el.style.left = `${e.clientX}px`; tah.el.style.top = `${e.clientY}px`; }
-  });
-  const pust = (e) => {
-    if (!tah || e.pointerId !== tah.id) return;
-    const t = tah;
-    tah = null;
-    if (t.el) {
-      t.el.remove();
-      const h = hacekNa(e.clientX, e.clientY);
-      if (h != null) zkusPovesit(t.o, h);
-      else { vybrana = null; vykresliStrom(); }
-    } else {
-      vybrana = vybrana === t.o ? null : t.o;
+  tahatelne($("#fk"), "button[data-o]:not(.prazdna)", {
+    klik(b) {
+      vybrana = vybrana === b.dataset.o ? null : b.dataset.o;
       zvyrazni();
       if (vybrana) hlaska(`${cap(OZDOBY[vybrana].nazev)}: teď klepněte na místo na stromě.`, 2200);
-    }
-  };
-  fk.addEventListener("pointerup", pust);
-  fk.addEventListener("pointercancel", () => { tah?.el?.remove(); tah = null; });
+    },
+    zacni(b) {
+      const d = document.createElement("div");
+      d.className = "duch ozdoba-duch";
+      d.innerHTML = ozdobaSVG(b.dataset.o);
+      document.body.append(d);
+      b.classList.add("ceka");
+      vybrana = b.dataset.o;
+      zvyrazni();
+      Zvuk.tuk(0.8);
+      return d;
+    },
+    nad(b, bod) {
+      const h = hacekNa(bod.x, bod.y);
+      $$(".hacek").forEach((x) => x.classList.toggle("nad", Number(x.dataset.h) === h));
+    },
+    pust(b, duch, bod) {
+      $$(".hacek.nad").forEach((x) => x.classList.remove("nad"));
+      const o = b.dataset.o, z = ramOzdoby(duch);
+      duch.remove();
+      const h = bod ? hacekNa(bod.x, bod.y) : null;
+      if (h != null) { b.classList.remove("ceka"); zkusPovesit(o, h, z); return; }
+      vybrana = null;
+      zvyrazni();
+      preletni(ozdobaSVG(o), z, ramOzdoby($("svg", b) || b), { ms: 320 }).then(() => b.classList.remove("ceka"));
+    },
+  });
 }
 function zvyrazni() {
   $$("#fk button").forEach((b) => b.classList.toggle("vybrana", b.dataset.o === vybrana));
@@ -999,31 +1310,49 @@ function hacekNa(x, y) {
   });
   return nd < $("#strom").getBoundingClientRect().width * 0.12 ? nej : null;
 }
-function zkusPovesit(o, h) {
+// z = odkud ozdoba letí (duch pod prstem); bez něj letí z krabice.
+function zkusPovesit(o, h, z = null) {
   const visi = S.finale.visi;
-  if (visi[h] != null) { hlaska("Tady už něco visí. Zkuste jiné místo."); return; }
+  const b = $(`#fk button[data-o="${o}"]`);
+  const odkud = z || (b ? ramOzdoby($("svg", b) || b) : null);
+  if (visi[h] != null) { hlaska("Tady už něco visí. Zkuste jiné místo."); vybrana = null; zvyrazni(); return; }
   if (OZDOBY[o].patro === HACKY[h].patro) {
     visi[h] = o;
     vybrana = null;
-    posledniHacek = h;
     uloz();
-    Zvuk.cink(1 + Object.keys(visi).length * 0.07);
-    navigator.vibrate?.(30);
     vykresliStrom();
-    if (Object.keys(visi).length === 8) vseVisi(true);
-  } else {
-    vybrana = null;
-    vykresliStrom();
-    const b = $(`#fk button[data-o="${o}"]`);
-    if (b) {
-      b.classList.add("zpet");
-      b.insertAdjacentHTML("beforeend", `<span class="rika">„${PRANI[o]}“</span>`);
-      setTimeout(() => { b.classList.remove("zpet"); b.querySelector(".rika")?.remove(); }, 4200);
-    }
-    hlaska(`${cap(OZDOBY[o].nazev)} sklouzne zpátky do krabice: „${PRANI[o]}“`, 5200);
-    Zvuk.bum();
-    navigator.vibrate?.(80);
+    const nova = $(`.na-strome[data-h="${h}"]`);
+    nova.style.visibility = "hidden";
+    preletni(ozdobaSVG(o), odkud, ramOzdoby($("svg", nova) || nova), { ms: 480, krivka: "cubic-bezier(.35,.75,.45,1)" }).then(() => {
+      nova.style.visibility = "";
+      nova.classList.add("houpe");
+      Zvuk.cink(1 + Object.keys(visi).length * 0.07);
+      navigator.vibrate?.(30);
+      if (Object.keys(visi).length === 8 && !$("#f-ovladani").hidden) vseVisi(true);
+    });
+    return;
   }
+  // Špatné místo: ozdoba doletí k háčku, sklouzne zpátky do krabice a řekne, kde chce viset.
+  vybrana = null;
+  zvyrazni();
+  pridejPenalizaci(HRA.trestChyba, "chyba");
+  const hacek = $(`.hacek[data-h="${h}"]`), u = obdelnik(hacek);
+  const uHacku = { cx: u.cx, cy: u.cy, w: odkud ? odkud.w * 0.85 : u.w, h: odkud ? odkud.h * 0.85 : u.h };
+  b?.classList.add("ceka");
+  hacek.classList.add("odmita");
+  Zvuk.bum();
+  navigator.vibrate?.(80);
+  preletni(ozdobaSVG(o), odkud, uHacku, { ms: 300 })
+    .then(() => preletni(ozdobaSVG(o), uHacku, b ? ramOzdoby($("svg", b) || b) : uHacku, { ms: 520, krivka: "cubic-bezier(.5,0,.6,1)", rotNa: -12 }))
+    .then(() => {
+      hacek.classList.remove("odmita");
+      const bb = $(`#fk button[data-o="${o}"]`);
+      if (!bb) return;
+      bb.classList.remove("ceka");
+      bb.classList.add("zpet");
+      setTimeout(() => bb.classList.remove("zpet"), 600);
+    });
+  hlaska(`${cap(OZDOBY[o].nazev)} tu viset nechce (+${HRA.trestChyba} min): „${PRANI[o]}“`, 5200);
 }
 function povesJednu() {
   const visi = S.finale.visi, naStrome = Object.values(visi);
@@ -1125,8 +1454,10 @@ function obrVysledek() {
     <div class="karta">
       <span class="stitek">${S.tym ? esc(S.tym) : "Váš čas"}</span>
       <div class="cas-velky">${formatCas(celkovyCas())}</div>
-      <p class="cas-rozpis">Čas na trase ${Math.round(cistyCas() / 60000)} min · ${S.penalizace ? `nápovědy +${S.penalizace} min` : "bez nápověd"}</p>
+      <p class="cas-rozpis">${rozpisCasu()}</p>
+      <p class="cas-rozpis">${S.prekvapeni.length ? `Objevená skrytá překvapení: ${S.prekvapeni.length} z ${POCET_PREKVAPENI}` : `Obrázky skrývají ${POCET_PREKVAPENI} zvukových překvapení. Pět jich najdete i u stromu.`}</p>
     </div>
+    ${HRA.databaze ? htmlZebricku() : ""}
     <div class="karta" style="text-align:left">
       <div class="pribeh-text"><p>${FINALE.diky}</p></div>
       <p class="pf" style="text-align:center">PF ${pf}</p>
@@ -1162,18 +1493,190 @@ function obrVysledek() {
     <div class="paticka"><button class="odkaz" data-akce="zdroje">Zdroje a licence</button></div>
   </section>`;
   $("#foto").addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    try {
-      foto = await obrazek(URL.createObjectURL(f));
-      await obnovNahled();
-      $("#nahled").scrollIntoView({ behavior: "smooth", block: "center" });
-      hlaska("Fotka je v rámečku. Teď ji můžete sdílet.");
-    } catch {
-      hlaska("Fotku se nepodařilo načíst. Zkuste jinou.");
-    }
+    if (!(await nactiFotku(e.target))) return;
+    $("#nahled").scrollIntoView({ behavior: "smooth", block: "center" });
+    hlaska("Fotka je v rámečku. Teď ji můžete sdílet.");
   });
   obnovNahled();
+  if (HRA.databaze) nastavZebricek();
+}
+// Jedna fotka pro novoročenku i pro tabulku výsledků.
+async function nactiFotku(input) {
+  const f = input.files?.[0];
+  input.value = "";
+  if (!f) return false;
+  try {
+    foto = await obrazek(URL.createObjectURL(f));
+    await obnovNahled();
+    ukazFotkuVeFormulari();
+    return true;
+  } catch {
+    hlaska("Fotku se nepodařilo načíst. Zkuste jinou.");
+    return false;
+  }
+}
+function rozpisCasu() {
+  const t = S.trest || {}, chyby = t.chyba || 0, poloha = t.poloha || 0, napovedy = Math.max(0, S.penalizace - chyby - poloha);
+  const r = [`Čas na trase ${Math.round(cistyCas() / 60000)} min`];
+  if (napovedy) r.push(`nápovědy +${napovedy} min`);
+  if (chyby) r.push(`chyby +${chyby} min`);
+  if (poloha) r.push(`bez ověření polohy +${poloha} min`);
+  if (!S.penalizace) r.push("bez trestných minut");
+  return r.join(" · ");
+}
+
+/* ---------- Tabulka výsledků (Google Tabulka přes Apps Script) ---------- */
+const testovaci = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
+function novyId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`;
+}
+async function databaze(data = null) {
+  const nase = S.zapis && S.hraId ? `&id=${encodeURIComponent(S.hraId)}` : "";
+  const url = data ? HRA.databaze : `${HRA.databaze}?top=1${testovaci ? "&test=1" : ""}${nase}`;
+  const r = await fetch(url, {
+    method: data ? "POST" : "GET",
+    // text/plain = jednoduchý požadavek bez předběžného dotazu (CORS), Apps Script ho přijme
+    body: data ? JSON.stringify({ ...data, test: testovaci }) : undefined,
+    signal: AbortSignal.timeout ? AbortSignal.timeout(data ? 45000 : 15000) : undefined,
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.chyba || "Neznámá chyba");
+  return j;
+}
+// Zmenší fotku do JPEG. pomer = ořez na poměr stran (šířka / výška).
+function jpeg(img, maxStrana, kvalita, pomer = null) {
+  let sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, sx = 0, sy = 0;
+  if (pomer) {
+    if (sw / sh > pomer) { const n = sh * pomer; sx = (sw - n) / 2; sw = n; } else { const n = sw / pomer; sy = (sh - n) / 2; sh = n; }
+  }
+  const k = Math.min(1, maxStrana / Math.max(sw, sh)), c = document.createElement("canvas");
+  c.width = Math.round(sw * k);
+  c.height = Math.round(sh * k);
+  c.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", kvalita);
+}
+function nahledFotky(img) {
+  for (const [strana, q] of [[240, 0.72], [200, 0.62], [160, 0.55]]) {
+    const d = jpeg(img, strana, q, 4 / 5);
+    if (d.length < 40000) return d;
+  }
+  return "";
+}
+const tymu = (n) => (n === 1 ? "týmu" : "týmů");
+function htmlZebricku() {
+  return `<div class="karta zebricek" id="zebricek">
+      <span class="stitek">Tabulka výsledků</span>
+      <h3>Pět nejrychlejších týmů</h3>
+      <ol class="top5" id="top5"><li class="info">Načítám tabulku…</li></ol>
+      <p class="poradi" id="poradi"></p>
+      ${S.zapis ? "" : `<form class="zapis" id="zapis" novalidate>
+        <label class="zapis-popis" for="z-tym">Zapište se do tabulky</label>
+        <input id="z-tym" class="pole" maxlength="28" autocomplete="off" placeholder="Název týmu" value="${esc(S.tym)}">
+        <div class="zapis-foto">
+          <img id="z-nahled" alt="Vaše fotka" hidden>
+          <div>
+            <label class="btn druhy maly" for="z-foto" id="z-foto-popis">Přidat fotku týmu</label>
+            <input type="file" id="z-foto" class="skryte" accept="image/*">
+            <p class="tlumeny mensi">Fotka je nepovinná a objeví se i na novoročence.</p>
+          </div>
+        </div>
+        <label class="souhlas" id="z-souhlas-obal" hidden>
+          <input type="checkbox" id="z-souhlas">
+          <span>Souhlasím s uložením fotky a s jejím zveřejněním v tabulce nejrychlejších týmů. Všichni na fotce s tím souhlasí, za děti jejich rodiče.</span>
+        </label>
+        <button class="btn plny" type="submit" id="z-odeslat">Zapsat se do tabulky</button>
+        <p class="zprava" id="z-chyba" role="alert"></p>
+        <p class="tlumeny mensi">Uložíme název týmu, čas, trestné minuty, počet míst ověřených přes GPS a fotku, pokud ji se souhlasem přidáte. Vaši polohu neposíláme. Fotku uvidí ostatní jen tehdy, když budete mezi pěti nejrychlejšími. Výsledky a fotky uchováme nejdéle do ${esc(HRA.uchovani)}. O dřívější smazání si napište na ${esc(HRA.kontakt)}.</p>
+      </form>`}
+      <button class="odkaz" type="button" id="z-obnovit" hidden>Načíst tabulku znovu</button>
+    </div>`;
+}
+function popisOdeslani() {
+  if (!foto) return "Zapsat se do tabulky";
+  return $("#z-souhlas")?.checked ? "Zapsat se i s fotkou" : "Zapsat se bez fotky";
+}
+function ukazFotkuVeFormulari() {
+  const img = $("#z-nahled");
+  if (!img || !foto) return;
+  img.src = jpeg(foto, 240, 0.8, 4 / 5);
+  img.hidden = false;
+  $("#z-foto-popis").textContent = "Vyměnit fotku";
+  $("#z-souhlas-obal").hidden = false;
+  $("#z-odeslat").textContent = popisOdeslani();
+}
+function nastavZebricek() {
+  const form = $("#zapis");
+  if (form) {
+    ukazFotkuVeFormulari();
+    $("#z-foto").addEventListener("change", (e) => nactiFotku(e.target));
+    $("#z-souhlas").addEventListener("change", () => { $("#z-odeslat").textContent = popisOdeslani(); });
+    form.addEventListener("submit", zapisVysledek);
+  }
+  $("#z-obnovit").addEventListener("click", nactiZebricek);
+  nactiZebricek();
+}
+async function nactiZebricek() {
+  const ol = $("#top5");
+  if (!ol) return;
+  $("#z-obnovit").hidden = true;
+  try {
+    vykresliZebricek(await databaze());
+  } catch {
+    if (!$("#top5")) return;
+    $("#top5").innerHTML = `<li class="info">Tabulku teď nejde načíst. Zkontrolujte připojení.</li>`;
+    $("#z-obnovit").hidden = false;
+  }
+}
+const platnyNahled = (d) => typeof d === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
+function vykresliZebricek(j) {
+  const ol = $("#top5");
+  if (!ol) return;
+  const radek = (r, misto) => `<li class="${r.ja ? "nas" : ""}">
+      <span class="misto">${misto}.</span>
+      ${platnyNahled(r.nahled) ? `<img src="${r.nahled}" alt="">` : `<span class="bez-fotky">${ozdobaSVG(PORADI[(misto - 1) % PORADI.length])}</span>`}
+      <span class="jmeno">${esc(r.tym)}</span>
+      <span class="cas">${formatCas(r.cas * 1000)}</span>
+    </li>`;
+  let h = j.top.map((r, i) => radek(r, i + 1)).join("");
+  if (!j.top.length) h = `<li class="info">Zatím je tabulka prázdná. Zapište se jako první.</li>`;
+  const ja = S.zapis && j.poradi && j.poradi > 5;
+  if (ja) h += `<li class="tecky" aria-hidden="true">⋯</li>` + radek({ tym: S.tym, cas: Math.round(celkovyCas() / 1000), ja: true }, j.poradi);
+  ol.innerHTML = h;
+  const p = $("#poradi");
+  if (S.zapis && j.poradi) p.textContent = `Jste na ${j.poradi}. místě z ${j.celkem} ${tymu(j.celkem)}.`;
+  else if (j.celkem) p.textContent = `V tabulce je ${j.celkem} ${j.celkem === 1 ? "tým" : j.celkem < 5 ? "týmy" : "týmů"}.`;
+  else p.textContent = "";
+}
+async function zapisVysledek(e) {
+  e.preventDefault();
+  const tym = $("#z-tym").value.replace(/\s+/g, " ").trim().slice(0, 28);
+  if (!tym) { $("#z-chyba").textContent = "Napište, prosím, název týmu."; $("#z-tym").focus(); return; }
+  const sFotkou = !!foto && $("#z-souhlas").checked;
+  const b = $("#z-odeslat");
+  b.disabled = true;
+  b.textContent = sFotkou ? "Odesílám i s fotkou…" : "Odesílám…";
+  $("#z-chyba").textContent = "";
+  try {
+    if (!S.hraId) S.hraId = novyId();
+    if (S.tym !== tym) { S.tym = tym; obnovNahled(); }
+    uloz();
+    const j = await databaze({
+      id: S.hraId, tym, celkem: Math.round(celkovyCas() / 1000), trasa: Math.round(cistyCas() / 1000),
+      trest: S.trest, gps: Object.values(S.poloha || {}).filter((v) => v === "gps").length,
+      souhlas: sFotkou, foto: sFotkou ? jpeg(foto, 1600, 0.82) : "", nahled: sFotkou ? nahledFotky(foto) : "",
+    });
+    S.zapis = { poradi: j.poradi, celkem: j.celkem, kdy: Date.now(), foto: sFotkou };
+    uloz();
+    $("#zapis")?.remove();
+    vykresliZebricek(j);
+    Zvuk.cink(1.2);
+    hlaska(j.poradi && j.poradi <= 5 ? "Jste mezi pěti nejrychlejšími!" : "Výsledek je zapsaný v tabulce.", 3600);
+  } catch {
+    b.disabled = false;
+    b.textContent = popisOdeslani();
+    $("#z-chyba").textContent = "Výsledek se nepodařilo odeslat. Zkontrolujte připojení a zkuste to znovu.";
+  }
 }
 const obrazek = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const obrazekOzdoby = (id) => obrazek("data:image/svg+xml;charset=utf-8," + encodeURIComponent(ozdobaSamostatne(id)));
@@ -1334,7 +1837,12 @@ function init() {
     const b = e.target.closest("[data-akce]");
     if (b && AKCE[b.dataset.akce]) AKCE[b.dataset.akce](b);
   });
-  document.addEventListener("pointerdown", () => { if (S.zacatek && S.zvuk) Zvuk.odemkni(); }, { capture: true });
+  // Zvuk smí začít hrát jen po dotyku. Telefony za dotyk berou až zvednutí prstu (touchend, click).
+  const odemkniZvuk = (e) => {
+    if (e.type === "pointerdown" && e.pointerType !== "mouse") return;
+    if (S.zacatek && S.zvuk) Zvuk.odemkni();
+  };
+  ["pointerdown", "touchend", "click", "keydown"].forEach((t) => document.addEventListener(t, odemkniZvuk, { capture: true, passive: true }));
   setInterval(tik, 1000);
   zobraz(vychoziObrazovka(), null, "replace");
   if ("serviceWorker" in navigator && location.protocol !== "file:") {

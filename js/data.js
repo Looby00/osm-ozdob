@@ -6,8 +6,14 @@ export const HRA = {
   strom: { lat: 50.10446, lng: 13.72896 },
   penalizace: [3, 5],          // minuty za 1. a 2. nápovědu
   reseniPenalizace: 15,        // minuty za ukázání řešení
+  trestChyba: 1,               // minuta za špatnou odpověď
+  trestPoloha: 1,              // minuta za otevření úlohy, když GPS neukazuje, že jste na místě
   ucet: "2324520183/0800",
   castka: 50,
+  // Adresa webové aplikace Google Apps Script (končí /exec). Prázdná = tabulka výsledků se nezobrazí.
+  databaze: "",
+  kontakt: "daniel.jakubsky@gmail.com",   // kontakt správce výsledků a fotek (GDPR)
+  uchovani: "31. 3. 2027",                 // do kdy se výsledky a fotky smažou
 };
 
 export const INFO = [
@@ -17,7 +23,7 @@ export const INFO = [
   },
   {
     nadpis: "Jak se hraje",
-    text: "Mapa vás vede od místa k místu. Na každém stanovišti si přečtete krátký příběh a vyřešíte úlohu. Odpověď vždycky najdete přímo na místě, takže se dívejte kolem sebe. Za správnou odpověď dostanete ozdobu do krabice. Když si nevíte rady, klepněte na šišku. Nápověda ale přidá k času pár minut.",
+    text: "Mapa vás vede od místa k místu. Na každém stanovišti si přečtete krátký příběh a vyřešíte úlohu. Odpověď vždycky najdete přímo na místě, takže se dívejte kolem sebe. Za správnou odpověď dostanete ozdobu do krabice. Když si nevíte rady, klepněte na šišku. Nápověda přidá k času 3 nebo 5 minut, každá špatná odpověď jednu minutu. Minutu stojí i otevření úlohy, když vás GPS na místě ještě nevidí.",
   },
   {
     nadpis: "Jak dlouho",
@@ -30,7 +36,7 @@ export const INFO = [
 ];
 
 export const TIPY = [
-  "Zapněte si zvuk. Ke každému místu hraje koleda.",
+  "Zapněte si zvuk. Ke každému místu hraje koleda a obrázky skrývají zvuková překvapení. Zkuste klepnout třeba na koně nebo na měsíc.",
   "Hra si postup pamatuje. Můžete ji kdykoli zavřít a pak pokračovat.",
   "Choďte spolu a dávejte pozor na silnici.",
 ];
@@ -155,13 +161,13 @@ export const STANOVISTE = [
       zadani: ["Porovnejte kresbu se skutečnou bránou a klepněte na místa, kde se liší."],
       obrazek: "media/brana-chyby.jpg", sirka: 864, vyska: 1152,
       chyby: [
-        { nazev: "hodiny na zdi", body: [[425, 590]], r: 50 },
-        { nazev: "kohout na věžičce", body: [[540, 319]], r: 45 },
+        { nazev: "hodiny na zdi", body: [[425, 590]], r: 50, zvuk: "hodiny", citoslovce: "Bim bam!" },
+        { nazev: "kohout na věžičce", body: [[540, 319]], r: 45, zvuk: "kohout", citoslovce: "Kykyryký!" },
         { nazev: "okénko na střeše", body: [[407, 508], [465, 508]], r: 38 },
       ],
       ostatni: [
-        { body: [[573, 420]], r: 38, text: "„To nejsem já. Já jsem hezčí,“ ozve se ptáček." },
-        { body: [[805, 762]], r: 45, text: "Kočka tu klidně může sedět i doopravdy." },
+        { body: [[573, 420]], r: 38, text: "„To nejsem já. Já jsem hezčí,“ ozve se ptáček.", vtip: true, zvuk: "vrabec", citoslovce: "Píp píp!" },
+        { body: [[805, 762]], r: 45, text: "Kočka tu klidně může sedět i doopravdy.", vtip: true, zvuk: "kocka", citoslovce: "Mňau!" },
         { body: [[579, 590]], r: 30, text: "Tohle chyba není. Hledejte dál." },
       ],
       reseni: "hodiny na zdi, kohout na věžičce a okénko na dolní střeše",
@@ -182,7 +188,7 @@ export const STANOVISTE = [
     ],
     uloha: {
       typ: "pismena", popis: "Písmena ve sněhu",
-      zadani: ["Poskládejte z písmen slovo. Klepejte na ně ve správném pořadí."],
+      zadani: ["Přetáhněte písmena do okének tak, aby vzniklo slovo. Stačí i klepnout, písmeno pak skočí do prvního volného okénka."],
       pismena: ["N", "K", "O", "V", "I", "H", "A", "N"], spravne: "KNIHOVNA", reseni: "KNIHOVNA",
       napovedy: ["Je to místo, kde bydlí knihy.", "Začíná na K a končí na A. Jedna taková stojí hned za Čtenářem."],
     },
@@ -238,7 +244,7 @@ export const FINALE = {
     "Strom stojí na náměstí potmě. Před ním je dřevěný betlém a Tři králové netrpělivě přešlapují, protože po tmě se k jesličkám nedostanou.",
     "Ozdoby se vám v krabici vrtí a každá chce viset jinde. Pověsit je jen tak nejde, to by se strom nerozsvítil. Vzpomeňte si, co vám která cestou řekla.",
   ],
-  navod: "Klepněte na ozdobu v krabici a pak na místo na stromě. Ozdobu můžete na strom i přetáhnout.",
+  navod: "Přetáhněte ozdobu z krabice na její místo na stromě. Jde to i klepnutím, nejdřív na ozdobu a pak na místo. Když ozdobu pověsíte jinam, než chce, vrátí se do krabice a přidá vám minutu.",
   napovedy: ["Připomene, co která ozdoba říkala.", "Pověsí jednu ozdobu na správné místo."],
   otevrit: "Dáreček pod stromem se zavrtí. „Tak, a teď já,“ řekne. „Otevřete mě. Ale jestli jsem ponožky, dělejte, že je to dobrý.“",
   rak: [
@@ -265,17 +271,104 @@ export const MISTA = {
 export const RAK_MISTO = [560, 470];
 
 
+// Skrytá zvuková překvapení v obrázcích. x a y v procentech obrázku, r v procentech jeho šířky.
+// Zvuky jsou v audio/efekty, u pole se vybere náhodně.
+export const PREKVAPENI = {
+  radnice: [
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+    { x: 70.5, y: 40.5, r: 4.5, zvuk: "hodiny", text: "Bim bam" },
+    { x: 23, y: 68, r: 4.5, zvuk: "chrastitko", text: "Chrast chrast" },
+    { x: 25, y: 46, r: 9, zvuk: "zvonkohra", text: "Cink cink" },
+  ],
+  kone: [
+    { x: 46, y: 63, r: 6.5, zvuk: "kun", text: "Íhahá!" },
+    { x: 70, y: 62, r: 8, zvuk: "kun2", text: "Klap klap, íhahá!" },
+    { x: 22, y: 60, r: 5, zvuk: "zvonkohra", text: "Blik blik" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  andele: [
+    { x: 30, y: 52, r: 9, zvuk: "trumpeta", text: "Tú tú tú!" },
+    { x: 71, y: 56, r: 9, zvuk: "trumpeta2", text: "Tá dá!" },
+    { x: 19, y: 41, r: 6, zvuk: "zvony", text: "Bim bam bom" },
+    { x: 47, y: 41, r: 6, zvuk: "melodie", text: "Tralala" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  "u-masara": [
+    { x: 90, y: 47, r: 5, zvuk: "sova", text: "Hú hú hú" },
+    { x: 28, y: 61, r: 9, zvuk: "brusle", text: "Šššik!" },
+    { x: 79, y: 62, r: 11, zvuk: "sklo", text: "Cink!" },
+    { x: 58, y: 11, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  "prazska-brana": [
+    { x: 52, y: 32, r: 7, zvuk: "vrabec", text: "Píp píp" },
+    { x: 15, y: 27, r: 11, zvuk: "vrana", text: "Krá krá" },
+    { x: 87, y: 73, r: 4.5, zvuk: "rolnicky", text: "Cililink" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  ctenar: [
+    { x: 42, y: 53, r: 7, zvuk: "pst", text: "Pssst, čtu!" },
+    { x: 64, y: 54, r: 4.5, zvuk: "klakson", text: "Tú tú!" },
+    { x: 84, y: 66, r: 13, zvuk: "zvonkohra", text: "Blik blik" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  "vysoka-brana": [
+    { x: 32, y: 12, r: 6, zvuk: "hvezda", text: "Blik!" },
+    { x: 38, y: 39, r: 5, zvuk: "roh", text: "Túúú!" },
+    { x: 85, y: 70, r: 7, zvuk: "snih", text: "Žuch!" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  morak: [
+    { x: 60, y: 69, r: 9, zvuk: "zvonecek", text: "Cililink!" },
+    { x: 67, y: 22, r: 6, zvuk: "zvonkohra", text: "Cink" },
+    { x: 29, y: 53, r: 6, zvuk: "zvony", text: "Bim bam" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+  strom: [
+    { x: 8, y: 77, r: 6, zvuk: "krava", text: "Búúú" },
+    { x: 37.5, y: 77, r: 5, zvuk: "ovce", text: "Bééé" },
+    { x: 45.5, y: 76, r: 5, zvuk: "ovce2", text: "Méé" },
+    { x: 44, y: 56, r: 6, zvuk: "kometa", text: "Šššup!" },
+    { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+  ],
+};
+
 export const SPATNE = [
   "Tohle to není. Zkuste to ještě jednou.",
   "Skoro… ale ne. Rozhlédněte se kolem.",
   "Ozdoba zavrtí hlavou. Zkuste jinou odpověď.",
-  "Ještě ne. Špatná odpověď nic nestojí.",
+  "Ještě ne. Zkuste si znovu přečíst zadání.",
 ];
+
+// Nahrávky z Wikimedia Commons použité v efektech (audio/efekty). Ostatní zvuky jsou vlastní.
+const LICENCE = {
+  "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+  "CC BY-SA 2.0 DE": "https://creativecommons.org/licenses/by-sa/2.0/de/",
+  "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+};
+const ZVUKY = [
+  ["kůň", "Wiehern.ogg", "Hü.", "volné dílo"],
+  ["klapot kopyt", "WWS Clatterofhorseshoesonthepavement.ogg", "Work With Sounds / Museum of Municipal Engineering", "CC BY 4.0"],
+  ["kohout", "Rooster crowing.oga", "Georgethewriter", "CC BY-SA 3.0"],
+  ["sova", "Strix aluco male.oga", "Vianney Bajart", "CC BY-SA 4.0"],
+  ["kočka", "Maullido de gata hembra joven.ogg", "George Miquilena", "CC0"],
+  ["ovce", "Sheep bleating.ogg", "earthcalling", "volné dílo"],
+  ["kráva", "Mudchute cow 1.ogg", "Secretlondon", "CC BY-SA 3.0"],
+  ["vrána", "Corvus cornix.ogg", "Oona Räisänen (Mysid)", "volné dílo"],
+  ["vrabec", "Joseph Sardin - Passer domesticus tschilp call.oga", "Joseph Sardin", "CC0"],
+  ["rolničky", "Sleigh bells.wav", "The Midnite Wolf", "CC0"],
+  ["zvony", "Salve Regina.ogg", "Andreasdziewior", "CC BY-SA 2.0 DE"],
+];
+const odkaz = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+const zvukyZdroje = ZVUKY.map(([co, soubor, autor, lic]) =>
+  `${odkaz("https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(soubor.replaceAll(" ", "_")), co)} (${autor}, ${LICENCE[lic] ? odkaz(LICENCE[lic], lic) : lic})`).join(", ");
 
 export const ZDROJE = [
   "Hudba: Chtíc, aby spal a Narodil se Kristus Pán, nahrávky Pavel Fric (Wikimedia Commons, CC BY-SA 4.0), pro hru zkráceny a upraveny.",
   "Zvonková verze Narodil se Kristus Pán podle notového zápisu z české Wikipedie (CC BY-SA 4.0).",
   "Ostatní koledy jsou vlastní úpravy podle volných MIDI souborů Rabanus Flavus z Wikimedia Commons (CC0).",
+  `Zvuky ve skrytých překvapeních: ${zvukyZdroje}. Všechny pocházejí z Wikimedia Commons a pro hru jsou zkrácené a upravené. Hodiny, zvonkohra, trubky, sníh a další zvuky jsou vlastní.`,
   "Mapa: © přispěvatelé OpenStreetMap (ODbL), knihovna Leaflet.",
   "Příběh, obrázky a aplikace: tvůrce hry Osm ozdob pro Rakovník.",
 ];

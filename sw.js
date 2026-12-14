@@ -1,4 +1,5 @@
 // Offline režim: aplikace, obrázky a hudba se ukládají do telefonu.
+// Zvukové efekty (audio/efekty) se ukládají postupně, jak je hra na stanovištích načte.
 const VERZE = "osm-ozdob-v1";
 const DLAZDICE = "osm-ozdob-mapa";
 const ZAKLAD = [
@@ -8,7 +9,7 @@ const ZAKLAD = [
   "img/ikona-192.png", "img/qr-prispevek.png",
   "media/radnice.jpg", "media/kone.jpg", "media/andele.jpg", "media/u-masara.jpg", "media/prazska-brana.jpg",
   "media/ctenar.jpg", "media/vysoka-brana.jpg", "media/morak.jpg", "media/strom.jpg", "media/brana-chyby.jpg",
-  "media/radnice.mp4", "audio/01-nesem.mp3",
+  "media/radnice.mp4", "audio/01-nesem.mp3", "audio/ticho.mp3",
 ];
 
 self.addEventListener("install", (e) => {

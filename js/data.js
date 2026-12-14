@@ -11,7 +11,7 @@ export const HRA = {
   ucet: "2324520183/0800",
   castka: 50,
   // Adresa webové aplikace Google Apps Script (končí /exec). Prázdná = tabulka výsledků se nezobrazí.
-  databaze: "",
+  databaze: "https://script.google.com/macros/s/AKfycbzQbsj_3wgheKfef5JCb3y7bUn17CxunRGt7UOMqeoddlZrMUKkkRkq-Pl1dDgz-tg1lA/exec",
   kontakt: "daniel.jakubsky@gmail.com",   // kontakt správce výsledků a fotek (GDPR)
   uchovani: "31. 3. 2027",                 // do kdy se výsledky a fotky smažou
 };

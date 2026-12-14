@@ -28,7 +28,7 @@ const KLIC = "osm-ozdob-v1";
 function vychoziStav() {
   return {
     zacatek: null, konec: null, penalizace: 0, pocetNapoved: 0, napovedy: {}, reseni: {}, prubeh: {}, hotovo: [], tym: "", zvuk: true, tipMapa: false,
-    trest: { napoveda: 0, chyba: 0, poloha: 0 }, chyby: 0, poloha: {}, prekvapeni: [], hraId: null, zapis: null,
+    trest: { napoveda: 0, chyba: 0, poloha: 0 }, chyby: 0, poloha: {}, prekvapeni: [], hraId: null, zapis: null, ulohy: {},
     finale: { visi: {}, otevreno: false },
   };
 }
@@ -66,7 +66,11 @@ function pridejPenalizaci(min, druh = "napoveda") {
   S.penalizace += min;
   S.trest[druh] = (S.trest[druh] || 0) + min;
   if (druh === "napoveda") S.pocetNapoved += 1;
-  if (druh === "chyba") S.chyby = (S.chyby || 0) + 1;
+  if (druh === "chyba") {
+    S.chyby = (S.chyby || 0) + 1;
+    const k = ulohaTed();
+    if (k) { const u = zaznamUlohy(k); u.chyby = (u.chyby || 0) + 1; }
+  }
   uloz();
   const p = document.createElement("span");
   p.className = "plus";
@@ -743,6 +747,36 @@ async function naMiste(tlacitko) {
   zobraz(cil.id ? "stanoviste" : "finale", cil.id);
 }
 
+/* ---------- Průběh jednotlivých úloh ----------
+   Kdy tým úlohu otevřel, kdy ji vyřešil a kolikrát chyboval. Posílá se s výsledkem,
+   aby tvůrce hry viděl, kterou úlohu zjednodušit. Klíč: číslo stanoviště, finále je „strom“. */
+function zaznamUlohy(k) {
+  if (!S.ulohy) S.ulohy = {};
+  if (!S.ulohy[k]) S.ulohy[k] = {};
+  return S.ulohy[k];
+}
+const ulohaTed = () => (aktualni.obr === "stanoviste" ? Number(aktualni.param) || null : aktualni.obr === "finale" ? "strom" : null);
+function zacniUlohu(k) {
+  const u = zaznamUlohy(k);
+  if (!u.zacatek) { u.zacatek = Date.now(); uloz(); }
+}
+function dokonciUlohu(k) {
+  const u = zaznamUlohy(k);
+  if (!u.konec) { u.konec = Date.now(); uloz(); }
+}
+function prubehUloh() {
+  return [...STANOVISTE.map((s) => s.id), "strom"].map((k) => {
+    const u = (S.ulohy || {})[k] || {};
+    return {
+      napovedy: S.napovedy[k] || 0,
+      reseni: !!S.reseni[k],
+      chyby: u.chyby || 0,
+      poloha: S.poloha[k === "strom" ? 9 : k] || "",
+      s: u.zacatek && u.konec >= u.zacatek ? Math.round((u.konec - u.zacatek) / 1000) : null,
+    };
+  });
+}
+
 /* ---------- Stanoviště ---------- */
 function obrStanoviste(param) {
   const id = Number(param), st = STANOVISTE[id - 1];
@@ -758,7 +792,7 @@ function obrStanoviste(param) {
   hlava.addEventListener("click", (e) => zkusPrekvapeni(hlava, st.video, e));
   Zvuk.predNacti(zvukySady(st.video));
   if (S.hotovo.includes(id)) vykresliUspech(st, false);
-  else vykresliUlohu(st);
+  else { zacniUlohu(id); vykresliUlohu(st); }
   predNacti(id + 1);
 }
 function vykresliUlohu(st) {
@@ -1064,6 +1098,7 @@ function vykresliNapovedy(klic, polozky, reseni) {
 }
 
 function vyreseno(st) {
+  dokonciUlohu(st.id);
   if (!S.hotovo.includes(st.id)) {
     S.hotovo.push(st.id);
     S.hotovo.sort((a, b) => a - b);
@@ -1185,7 +1220,7 @@ function otevriNavod() {
 function otevriZdroje() {
   otevriOkno(`<div class="okno-hlava"><h2>Zdroje a licence</h2><button class="zavrit" data-zavrit aria-label="Zavřít">×</button></div>
     <ul class="zdroje">${ZDROJE.map((z) => `<li>${z}</li>`).join("")}</ul>
-    <p class="tlumeny mensi">${HRA.databaze ? `Postup hry a čas zůstávají ve vašem telefonu. Do tabulky výsledků se dostane jen to, co na konci sami odešlete: název týmu, čas, trestné minuty, počet míst ověřených přes GPS a fotka, pokud ji se souhlasem přidáte. Výsledky a fotky spravuje tvůrce hry v Google Tabulce a na Google Disku a smaže je nejpozději ${esc(HRA.uchovani)}. Dřívější smazání si můžete vyžádat na adrese ${esc(HRA.kontakt)}.` : "Hra nesbírá žádné osobní údaje. Postup, čas i fotka zůstávají jen ve vašem telefonu."} Polohu aplikace potřebuje jen k tomu, aby ukázala vzdálenost k dalšímu stanovišti a ověřila, že jste na místě. Samotnou polohu nikam neposílá.</p>`);
+    <p class="tlumeny mensi">${HRA.databaze ? `Postup hry a čas zůstávají ve vašem telefonu. Do tabulky výsledků se dostane jen to, co na konci sami odešlete: název týmu, čas, trestné minuty, počet míst ověřených přes GPS a fotka, pokud ji se souhlasem přidáte. U každého stanoviště se uloží i počet nápověd a chyb a doba řešení. Výsledky a fotky spravuje tvůrce hry v Google Tabulce a na Google Disku a smaže je nejpozději ${esc(HRA.uchovani)}. Dřívější smazání si můžete vyžádat na adrese ${esc(HRA.kontakt)}.` : "Hra nesbírá žádné osobní údaje. Postup, čas i fotka zůstávají jen ve vašem telefonu."} Polohu aplikace potřebuje jen k tomu, aby ukázala vzdálenost k dalšímu stanovišti a ověřila, že jste na místě. Samotnou polohu nikam neposílá.</p>`);
 }
 async function resetHry() {
   const ok = await potvrd({ nadpis: "Začít znovu?", text: "Smaže se postup i čas a hra začne od začátku.", ano: "Ano, začít znovu", ne: "Ne, zpět", nebezpecne: true });
@@ -1242,6 +1277,7 @@ function obrFinale() {
     konecText(false);
     return;
   }
+  if (!S.konec) zacniUlohu("strom");
   vykresliNapovedy("strom", [
     { text: () => PORADI.map((o) => `<br><b>${cap(OZDOBY[o].nazev)}:</b> „${PRANI[o]}“`).join("") },
     { text: () => "Jednu ozdobu jsme pověsili za vás.", akce: povesJednu },
@@ -1362,7 +1398,7 @@ function povesJednu() {
   if (h >= 0) zkusPovesit(o, h);
 }
 function vseVisi(ted) {
-  if (!S.konec) { S.konec = Date.now(); uloz(); tik(); }
+  if (!S.konec) { S.konec = Date.now(); dokonciUlohu("strom"); uloz(); tik(); }
   $("#f-ovladani").hidden = true;
   $(`.na-strome[data-o="darecek"]`)?.classList.add("darek-pulz");
   $("#f-dal").innerHTML = `<div class="karta"><div class="pribeh-text"><p>${FINALE.otevrit}</p></div>
@@ -1587,7 +1623,7 @@ function htmlZebricku() {
         </label>
         <button class="btn plny" type="submit" id="z-odeslat">Zapsat se do tabulky</button>
         <p class="zprava" id="z-chyba" role="alert"></p>
-        <p class="tlumeny mensi">Uložíme název týmu, čas, trestné minuty, počet míst ověřených přes GPS a fotku, pokud ji se souhlasem přidáte. Vaši polohu neposíláme. Fotku uvidí ostatní jen tehdy, když budete mezi pěti nejrychlejšími. Výsledky a fotky uchováme nejdéle do ${esc(HRA.uchovani)}. O dřívější smazání si napište na ${esc(HRA.kontakt)}.</p>
+        <p class="tlumeny mensi">Uložíme název týmu, čas, trestné minuty a fotku, pokud ji se souhlasem přidáte. U každého stanoviště si zapíšeme i počet nápověd a chyb a dobu řešení, abychom věděli, kterou úlohu zjednodušit. Vaši polohu neposíláme, jen počet míst ověřených přes GPS. Fotku uvidí ostatní jen tehdy, když budete mezi pěti nejrychlejšími. Výsledky a fotky uchováme nejdéle do ${esc(HRA.uchovani)}. O dřívější smazání si napište na ${esc(HRA.kontakt)}.</p>
       </form>`}
       <button class="odkaz" type="button" id="z-obnovit" hidden>Načíst tabulku znovu</button>
     </div>`;
@@ -1665,6 +1701,7 @@ async function zapisVysledek(e) {
       id: S.hraId, tym, celkem: Math.round(celkovyCas() / 1000), trasa: Math.round(cistyCas() / 1000),
       trest: S.trest, gps: Object.values(S.poloha || {}).filter((v) => v === "gps").length,
       souhlas: sFotkou, foto: sFotkou ? jpeg(foto, 1600, 0.82) : "", nahled: sFotkou ? nahledFotky(foto) : "",
+      ulohy: prubehUloh(),
     });
     S.zapis = { poradi: j.poradi, celkem: j.celkem, kdy: Date.now(), foto: sFotkou };
     uloz();

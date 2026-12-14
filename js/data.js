@@ -1,0 +1,290 @@
+// Obsah hry: texty, úlohy, odpovědi a nápovědy. Zdroj: OSM-OZDOB-PRIBEH.md.
+
+export const HRA = {
+  nazev: "Osm ozdob pro Rakovník",
+  podtitul: "Vánoční venkovní únikovka po centru Rakovníka",
+  strom: { lat: 50.10446, lng: 13.72896 },
+  penalizace: [3, 5],          // minuty za 1. a 2. nápovědu
+  reseniPenalizace: 15,        // minuty za ukázání řešení
+  ucet: "2324520183/0800",
+  castka: 50,
+};
+
+export const INFO = [
+  {
+    nadpis: "O co jde",
+    text: "Ozdoby z vánočního stromu na Husově náměstí v noci ožily a utekly do města. Najděte všech osm, vyřešte jejich hádanky a pověste je zpátky na strom. Až budou všechny na svém místě, strom se rozsvítí.",
+  },
+  {
+    nadpis: "Jak se hraje",
+    text: "Mapa vás vede od místa k místu. Na každém stanovišti si přečtete krátký příběh a vyřešíte úlohu. Odpověď vždycky najdete přímo na místě, takže se dívejte kolem sebe. Za správnou odpověď dostanete ozdobu do krabice. Když si nevíte rady, klepněte na šišku. Nápověda ale přidá k času pár minut.",
+  },
+  {
+    nadpis: "Jak dlouho",
+    text: "Trasa měří asi 1,9 km a i s úlohami zabere 60 až 70 minut. Začíná u radnice a končí u vánočního stromu kousek vedle.",
+  },
+  {
+    nadpis: "Pro koho",
+    text: "Pro kamarády, rodiny i kolegy od 15 let. Hádanku u morového sloupu zvládnou i děti kolem deseti let. Celý tým hraje na jednom telefonu. Hra je zdarma a bez registrace.",
+  },
+];
+
+export const TIPY = [
+  "Zapněte si zvuk. Ke každému místu hraje koleda.",
+  "Hra si postup pamatuje. Můžete ji kdykoli zavřít a pak pokračovat.",
+  "Choďte spolu a dávejte pozor na silnici.",
+];
+
+export const UVOD = [
+  "Je adventní večer a na Husově náměstí stojí vánoční strom. Měl by svítit, ale je tmavý a holý. Ještě včera na něm viselo osm starých skleněných ozdob, které tu visí každý rok, co kdo pamatuje.",
+  "Ráno byly větve prázdné a sněhem se od stromu táhly drobné stopy na všechny strany. Kopýtka, ptačí pacičky, zlaté šupinky a jedna stopa, která vypadala, jako by ji někdo zametl křídlem. Na kmeni visel lístek: „Šli jsme se podívat do města. Celý rok vidíme jen náměstí. Vrátíme se, až nás někdo přesvědčí. Vaše ozdoby.“",
+  "V Rakovníku se každý rok řeší, jestli je strom moc řídký, nebo odkud ho zase uřízli. Letos se poprvé řeší, kde má ozdoby. Bez nich se strom nerozsvítí, to tu ví každé dítě.",
+  "Najděte je a přiveďte domů. Zadarmo to ale nepůjde, každá bude mít hádanku. Začněte hned tady. Pod stromem ve sněhu něco leží.",
+];
+
+export const OZDOBY = {
+  darecek: { nazev: "dáreček", patro: "pod" },
+  kun: { nazev: "kůň", patro: "dole" },
+  andel: { nazev: "anděl", patro: "nahore" },
+  rybka: { nazev: "rybka", patro: "dole" },
+  ptacek: { nazev: "ptáček", patro: "nahore" },
+  kniha: { nazev: "kniha", patro: "uprostred" },
+  hvezda: { nazev: "hvězda", patro: "spicka" },
+  zvonecek: { nazev: "zvoneček", patro: "uprostred" },
+};
+
+export const PATRA = {
+  spicka: "na špičce",
+  nahore: "nahoře",
+  uprostred: "uprostřed",
+  dole: "dole",
+  pod: "pod stromem",
+};
+
+export const STANOVISTE = [
+  {
+    id: 1, nazev: "Radnice", titul: "Dáreček, který neutekl", misto: "radnice s hodinami, Husovo náměstí",
+    lat: 50.10441, lng: 13.72873, video: "radnice", hudba: "01-nesem", ozdoba: "darecek",
+    pribeh: [
+      "Pod stromem ve sněhu leží malá červená krabička se zlatou mašlí. Jediná ozdoba, která neutekla. Ne že by nechtěla. Dárky prostě nechodí, dárky se nosí. Když se k ní skloníte, ozve se zevnitř: „Konečně! Já myslel, že tu zmrznu do Tří králů.“",
+      "Dáreček viděl všechno. O půlnoci odbily hodiny na radnici a ozdoby se probudily. Seskákaly z větví a každá se vydala jinam. Dáreček ví kam a rád vás povede. Na visačce ale má hádanku a s sebou si vezme jen toho, kdo ji uhodne. Takový je mezi dárky zvyk.",
+    ],
+    uloha: {
+      typ: "text", popis: "Hádanka na visačce",
+      zadani: ["Mám dvě ruce, a přece nic nepodám.", "Mám tvář, a přece se neusměju.", "Bydlím vysoko nad náměstím, nespím ve dne ani v noci", "a celý Rakovník se podle mě řídí. Kdo jsem?"],
+      obsahuje: [["hodin", "cifernik"]],
+      reseni: "HODINY",
+      napovedy: ["Podívejte se na radnici. Hodně vysoko.", "Ruce jsou ručičky a tvář je ciferník."],
+    },
+    po: ["„Správně. Ty hodiny odbily půlnoc, když to všechno začalo,“ řekne dáreček. „Tak jo, jdu s vámi. Teda vy jdete se mnou. Teda vy mě nesete.“"],
+    prani: "Já na větev nepatřím. Dárky se dávají tam, kam se na Štědrý večer všichni podívají nejdřív.",
+    cestou: "„Ta malá kopýtka ve sněhu vedou dolů ke koním u bývalé knihovny,“ ukáže dáreček. „Kůň vždycky říkal, že tam má příbuzné. A kdyby vás cestou zastavily husy, pusťte je. V Rakovníku mají husy přednost, to ví každý řidič.“",
+    dalsi: 274,
+  },
+  {
+    id: 2, nazev: "Koně", titul: "Hříbě ze skla", misto: "sousoší Koně u bývalé knihovny",
+    lat: 50.10271, lng: 13.72935, video: "kone", hudba: "02-rolnicky", ozdoba: "kun",
+    pribeh: [
+      "Před budovou bývalé knihovny stojí dva bronzoví koně. Knihovna se už odstěhovala, ale koním to nikdo neřekl, tak tu stojí dál a čekají, až jim někdo přečte pohádku.",
+      "Mezi jejich kopyty se ve sněhu krčí malý skleněný koník. Celou noc se snaží vypadat jako hříbě. „Je nějaký průhledný,“ říká první kůň. „A cinká, když kýchne,“ dodá druhý.",
+      "Koník by tu rád zůstal. Na stromě se celý rok nikam nepodívá a tady je aspoň výhled na silnici. Bronzoví koně mají ale pravidlo: do stáda patří jen ten, kdo ví, jak pevně stádo stojí na zemi. Koník je moc malý a zpod koní to nespočítá. Pomozte mu.",
+    ],
+    uloha: {
+      typ: "cislo", popis: "Spočítejte",
+      zadani: ["Kolik kopyt bronzových koní se dotýká země?", "Obejděte sochu dokola, nějaké kopyto se může schovávat."],
+      spravne: 7, reseni: "7",
+      napovedy: ["Počítejte jen kopyta, která stojí na zemi nebo na podstavci. Zvednutá se nepočítají.", "Dva koně mají dohromady osm nohou. Kolik z nich je ve vzduchu?"],
+    },
+    po: ["„Správně,“ řeknou koně. „A teď poslouchej, malej. Ty bys tu do týdne zmrzl. Jdi domů na strom a na jaře nás přijď navštívit.“ Koník smutně kývne a skočí vám do krabice."],
+    prani: "Výšky mi nedělají dobře. Kopyta chci mít co nejblíž zemi.",
+    cestou: "„Kdyby kolem vás jelo auto s balíkem na střeše, mávejte na něj,“ říká dáreček. „V Rakovníku už jeden takový dárek projel na střeše auta celé město, než si toho řidič všiml. Já tam nahoru nechci.“ Na konci Nádražní uvidíte kostel a před ním dvě světla, která troubí.",
+    dalsi: 359,
+  },
+  {
+    id: 3, nazev: "Andělé", titul: "Koleda, kterou malý anděl zapomněl", misto: "světelní andělé před kostelem sv. Bartoloměje",
+    lat: 50.10382, lng: 13.73227, video: "andele", hudba: "03-ticha-noc", ozdoba: "andel",
+    pribeh: [
+      "Před kostelem svatého Bartoloměje stojí dva velcí andělé ze světýlek a troubí do noci. Kostel tu stojí od 14. století. Zvony má vedle v samostatné zvonici, protože jeho věž by je neunesla.",
+      "Malý skleněný anděl doletěl až sem a hned se přidal ke sboru. Trumpetu nemá, a tak aspoň zpívá. Velcí andělé spustili Pásli ovce valaši. První sloku malý anděl zvládl. Ve druhé ale přijde verš přímo o andělovi a právě ten mu vypadl z hlavy. Stojí tam s otevřenou pusou a celý zrudl, což je na skleněném andělovi hodně vidět.",
+      "Pomozte mu, ať si ostudu neodnese až domů na strom.",
+    ],
+    uloha: {
+      typ: "text", popis: "Doplňte verš koledy Pásli ovce valaši (2. sloka)",
+      zadani: ["Anděl se jim ukázal, …"],
+      obsahuje: [["betlem"], ["kazal", "vzkazal"]],
+      reseni: "do Betléma jim vzkázal",
+      napovedy: ["Anděl pastýřům říká, kam mají jít. Kam se v koledách chodí za Ježíškem?", "Verš začíná slovy „do Betléma“."],
+    },
+    po: ["Malý anděl si verš zazpívá třikrát za sebou, aby ho už nezapomněl. Velcí andělé mu zatroubí na rozloučenou, až se zachvějí okna v okolních domech. „A teď domů,“ řeknou mu. „Na stromě budeš zpívat ty.“"],
+    prani: "Andělé patří k nebi, takže vysoko. Jen ne úplně nahoru. Tam patří hvězda a té se do cesty nikdo neplete.",
+    cestou: "„Viděl jsem, jak se něco zlatého mihlo dolů do parku,“ říká dáreček. „Buď rybka, nebo někdo ztratil řetízek. Jdeme k Masarykovi.“",
+    dalsi: 204,
+  },
+  {
+    id: 4, nazev: "U Masára", titul: "Kdo má rybku", misto: "socha T. G. Masaryka a fontána v Čermákových sadech",
+    lat: 50.10259, lng: 13.73306, video: "u-masara", hudba: "04-jedlicko", ozdoba: "rybka",
+    pribeh: [
+      "V Čermákových sadech stojí socha prezidenta Masaryka. Fontána před ní v zimě zamrzne a bruslí se na ní.",
+      "Zlatá rybka sem dohopkala po sněhu, což pro rybu není žádná legrace. Někdo jí řekl, že ryby mají v Česku o Vánocích hlavní roli. Teprve cestou jí došlo, co ta role obnáší, a schovala se pod led.",
+      "Jenže teď pod ledem není. Ze sněhu u fontány vykukují tři zvířata z rakovnického potoka: vydra, nutrie a kapybara. V Rakovníku se dodnes nikdo neshodne, které z nich v potoce opravdu žije, a tak pro jistotu přišla všechna tři. Jedno z nich má rybku schovanou za zády.",
+      "Masaryk se na ně z podstavce dívá a povzdechne si: „Nebát se a nekrást, říkal jsem. To první vám jde.“",
+    ],
+    uloha: {
+      typ: "volba", popis: "Jen jedno zvíře mluví pravdu, zbylá dvě lžou",
+      vyroky: [["Vydra", "Rybku nemám."], ["Nutrie", "Rybku má kapybara."], ["Kapybara", "Nutrie lže."]],
+      zadani: ["Kdo má rybku?"],
+      moznosti: ["Vydra", "Nutrie", "Kapybara"], spravne: "Vydra", reseni: "Vydra",
+      napovedy: ["Zkuste postupně, že rybku má každé zvíře, a spočítejte, kolik z nich pak mluví pravdu.", "Kdyby ji měla kapybara, mluvila by pravdu vydra i nutrie. To jsou dvě, a to nejde."],
+    },
+    po: ["Vydra vrátí rybku a tváří se, že ji jen hlídala. Masaryk spokojeně pokývá hlavou.", "Rybka se vám v krabici třese ještě dlouho. „Kapr,“ šeptá, „já nejsem kapr.“"],
+    prani: "Ryby se drží u dna. Nahoru mě nedávejte, z výšky se mi točí hlava.",
+    cestou: "Nad parkem krouží malý ptáček a míří k Pražské bráně. „Ten chtěl vždycky do Prahy,“ povzdechne si dáreček. „Doufám, že ho ta brána zmátla.“",
+    dalsi: 176,
+  },
+  {
+    id: 5, nazev: "Pražská brána", titul: "Ptáček, který chtěl do Prahy", misto: "Pražská brána",
+    lat: 50.10364, lng: 13.73437, video: "prazska-brana", hudba: "05-vaclav", ozdoba: "ptacek",
+    pribeh: [
+      "Pražskou bránu začali stavět v roce 1516 a vedla z ní cesta do Prahy.",
+      "Skleněný ptáček chtěl vždycky vidět velký strom na Staroměstském náměstí. Doletěl k bráně, přečetl si, že je Pražská, a usoudil, že je v Praze. Teď sedí nahoře a nechápe, proč je Praha tak malá.",
+      "Rakovník a Praha se odjakživa moc nemusí. Už v 15. století prý rakovnické pivo zlobilo pražské měšťany, jak bylo dobré.",
+      "Ptáček si bránu nakreslil, aby ji doma na stromě ukázal kamarádům. Kreslil ale po paměti a za letu, a tak se mu do obrázku vloudily tři chyby. Najděte je, ať si domů neveze ostudu.",
+    ],
+    uloha: {
+      typ: "chyby", popis: "Najděte tři chyby v ptáčkově kresbě",
+      zadani: ["Porovnejte kresbu se skutečnou bránou a klepněte na místa, kde se liší."],
+      obrazek: "media/brana-chyby.jpg", sirka: 864, vyska: 1152,
+      chyby: [
+        { nazev: "hodiny na zdi", body: [[425, 590]], r: 50 },
+        { nazev: "kohout na věžičce", body: [[540, 319]], r: 45 },
+        { nazev: "okénko na střeše", body: [[407, 508], [465, 508]], r: 38 },
+      ],
+      ostatni: [
+        { body: [[573, 420]], r: 38, text: "„To nejsem já. Já jsem hezčí,“ ozve se ptáček." },
+        { body: [[805, 762]], r: 45, text: "Kočka tu klidně může sedět i doopravdy." },
+        { body: [[579, 590]], r: 30, text: "Tohle chyba není. Hledejte dál." },
+      ],
+      reseni: "hodiny na zdi, kohout na věžičce a okénko na dolní střeše",
+      napovedy: ["Dvě chyby jsou nahoře: jedna na střeše a jedna na věžičce.", "Třetí je na zdi nad průjezdem."],
+    },
+    po: ["„Tak tohle není Praha?“ diví se ptáček. „No, aspoň je to tu hezčí.“ A poslušně si sedne do krabice."],
+    prani: "Ptáci sedají vysoko. Na úplnou špičku mě ale nedávejte, tam fouká a já jsem jen ze skla.",
+    cestou: "„Kniha šla za Čtenářem,“ hlásí dáreček. „Prý je hned vedle i nová knihovna. Koně se to zase dozvědí poslední.“",
+    dalsi: 160,
+  },
+  {
+    id: 6, nazev: "Čtenář", titul: "Kniha, kterou nikdo neotevřel", misto: "socha Čtenář v křesle před gymnáziem",
+    lat: 50.10416, lng: 13.73261, video: "ctenar", hudba: "06-adeste", ozdoba: "kniha",
+    pribeh: [
+      "Před gymnáziem sedí v křesle bronzový Čtenář a čte. Stojí tu teprve od roku 2024 a Rakovník se o něj pohádal dřív, než ho postavili. Půlka města psala, že je krásný, druhá půlka, že by radši veřejné záchody. Nakonec všechny usmířil jeden komentář: „Nemáme WC, ale máme sochu.“",
+      "Malá skleněná knížka sem přiběhla, protože celý život visí na stromě a nikdo ji nikdy neotevřel. Čtenář je první, kdo si ji přečetl. Kousek odtud tlačí Sisyfos do kopce svou kouli a rád by pomohl, ale má plné ruce.",
+      "Knížka se ráda vrátí, má jen jeden problém. Jak utíkala, vypadala jí písmena z nápisu na hřbetu a rozsypala se po sněhu kolem Čtenáře. Bez nápisu teď neví, kam se chtěla podívat.",
+    ],
+    uloha: {
+      typ: "pismena", popis: "Písmena ve sněhu",
+      zadani: ["Poskládejte z písmen slovo. Klepejte na ně ve správném pořadí."],
+      pismena: ["N", "K", "O", "V", "I", "H", "A", "N"], spravne: "KNIHOVNA", reseni: "KNIHOVNA",
+      napovedy: ["Je to místo, kde bydlí knihy.", "Začíná na K a končí na A. Jedna taková stojí hned za Čtenářem."],
+    },
+    po: ["Knížka chtěla vidět knihovnu. Prý se přestěhovala sem, hned za Čtenáře, a knížka ji chtěla aspoň jednou vidět zevnitř. „Řekněte to někdo koním,“ zamumlá dáreček."],
+    prani: "Knížku musí být vidět, jinak ji nikdo neotevře. Pověste mě do výšky očí.",
+    cestou: "„Podívejte se nahoru,“ šeptá dáreček. „Na Vysoké bráně něco svítí, a lampa to není.“ Po chvíli dodá: „Jestli jsem ponožky, tak mi to prosím neříkejte hned.“",
+    dalsi: 270,
+  },
+  {
+    id: 7, nazev: "Vysoká brána", titul: "Hvězda, která se bojí slézt", misto: "Vysoká brána, ulice Vysoká",
+    lat: 50.10588, lng: 13.73187, video: "vysoka-brana", hudba: "07-chtic", ozdoba: "hvezda",
+    pribeh: [
+      "Vysokou bránu postavili v letech 1518 až 1525 na nejvyšším místě městských hradeb. I se střechou měří 46 metrů. Pod střechou kdysi bydlel branný. Z výšky hlídal, jestli někde nehoří nebo jestli k městu nejde nepřítel, a hned to hlásil dolů.",
+      "Hvězda na bránu vylezla hned v noci. Chtěla být nejvýš v celém Rakovníku a hlídat město jako kdysi branný. Celou noc svítila do tmy, nic nehořelo a žádný nepřítel nepřišel, takže ji to brzy přestalo bavit. Teď by ráda šla dolů, jenže zjistila, že dolů je to mnohem dál než nahoru.",
+      "Slíbí, že sleze sama. Bude scházet od okna k oknu a na každém si odpočine. Chce jen vědět, kolik těch oken je, aby věděla, kolikrát si oddechne.",
+    ],
+    uloha: {
+      typ: "cislo", popis: "Spočítejte",
+      zadani: ["Kolik oken má věž Vysoké brány na straně, kterou vidíte z ulice Vysoká?", "Počítejte všechna, i ta nejmenší."],
+      spravne: 4, reseni: "4",
+      napovedy: ["Počítejte jen okna na věži, ne na domech vedle a ne na hradbě.", "Jedno okno je dole a snadno se přehlédne."],
+    },
+    po: ["Čtyři okna, čtyři zastávky. Hvězda sestupuje okno po okně a na každém si chvíli posedí. Dole vám skočí do dlaní a celá se třese. „Hlídání nechám jiným,“ slíbí. „Na stromě budu svítit. To umím líp.“"],
+    prani: "Já jsem nejvýš, nebo nikde. Jiné místo než špička mě nezajímá.",
+    cestou: "„Slyšíte to cinkání?“ zastaví se dáreček. „To bude zvoneček. Ten cinká vždycky, když je nervózní.“",
+    dalsi: 321,
+  },
+  {
+    id: 8, nazev: "Morový sloup", titul: "Zvoneček na řetězu", misto: "morový sloup na Husově náměstí",
+    lat: 50.10403, lng: 13.73108, video: "morak", hudba: "08-narodil-zvonky", ozdoba: "zvonecek",
+    pribeh: [
+      "Morový sloup postavili Rakovničtí jako poděkování, že je minula morová nákaza. Nahoře stojí Panna Marie a pod ní svatí, kteří odjakživa hlídají město.",
+      "Zvoneček sem přiběhl, protože chtěl slyšet velké zvony. Jenže zvonice je u kostela a tady je jen ticho a sníh. Bylo mu to tak trapné, že se schoval a stydí se vylézt.",
+      "Svatí ho prozradit nechtějí, kamarádství je kamarádství. Dají vám jen hádanku. Kdo ji uhodne, ten zvonečka najde.",
+    ],
+    uloha: {
+      typ: "text", popis: "Hádanka od svatých",
+      zadani: ["Mám spoustu oček, a nic nevidím.", "Jsem ze železa a v zimě studím.", "Obcházím sloup od sloupku ke sloupku.", "Kde se schoval zvoneček?"],
+      obsahuje: [["retez", "retiz"]],
+      reseni: "ŘETĚZ",
+      napovedy: ["Podívejte se dolů. Co vede kolem sloupu dokola?", "Spojuje kamenné sloupky kolem sloupu."],
+    },
+    po: ["Zvoneček visí na řetězu mezi dvěma sloupky a tiše cinká do sněhu. Když ho sundáte, rozcinká se tak radostně, že se otočí i holubi na náměstí. Velké zvony nenašel, ale přišel na to, že i malý zvoneček je slyšet, když cinká ve správnou chvíli."],
+    prani: "Zvoneček má viset tam, kam dosáhne každá ruka. Kdo jde kolem, ať si cinkne.",
+    cestou: "„Tak, všichni jsou zpátky,“ oddychne si dáreček. „Jdeme ke stromu. A pak mě konečně otevřete.“",
+    dalsi: 168,
+  },
+];
+
+export const FINALE = {
+  hudba: "09-narodil",
+  pred: [
+    "Strom stojí na náměstí potmě. Před ním je dřevěný betlém a Tři králové netrpělivě přešlapují, protože po tmě se k jesličkám nedostanou.",
+    "Ozdoby se vám v krabici vrtí a každá chce viset jinde. Pověsit je jen tak nejde, to by se strom nerozsvítil. Vzpomeňte si, co vám která cestou řekla.",
+  ],
+  navod: "Klepněte na ozdobu v krabici a pak na místo na stromě. Ozdobu můžete na strom i přetáhnout.",
+  napovedy: ["Připomene, co která ozdoba říkala.", "Pověsí jednu ozdobu na správné místo."],
+  otevrit: "Dáreček pod stromem se zavrtí. „Tak, a teď já,“ řekne. „Otevřete mě. Ale jestli jsem ponožky, dělejte, že je to dobrý.“",
+  rak: [
+    "Uvnitř nejsou ponožky. Je tam malý skleněný rak.",
+    "„Rakovník bez raka?“ usměje se dáreček. „To by nešlo. Lidi tu přece podepisovali petici, ať se raci vrátí. Tak jednoho vracíme.“",
+    "Rak vyleze na strom, jak to raci dělají, pozpátku. Jakmile se dotkne větve, strom se začne rozsvěcovat odspodu, patro po patře, až se nakonec rozzáří hvězda na špičce.",
+  ],
+  konec: [
+    "Strom svítí a celé náměstí s ním. Ozdoby už zase visí, každá na svém místě, a tváří se, jako by se nic nestalo. Ještě dlouho si budou vyprávět, co v noci viděly. Koně, anděly, kluziště, bránu do Prahy, která do Prahy nevede, Čtenáře, svaté i Vysokou bránu shora.",
+    "Teď jste je viděli i vy.",
+  ],
+  diky: "Díky, že jste s námi prošli Rakovník. Vrátili jste na strom osm ozdob a jednoho raka navíc, což se v tomhle městě počítá dvojnásob. Přejeme vám krásné Vánoce, hodně klidu, dobré jídlo a lidi, se kterými je radost chodit i po zmrzlém městě. A do nového roku hlavně zdraví. Ať vám nic neuteče, ani ozdoby.",
+  prispevek: "Hra je zdarma a vznikla ve volném čase. Jestli vás bavila a chcete tvůrce podpořit, naskenujte QR kód v aplikaci své banky. Částka 50 Kč je předvyplněná a v bance ji můžete změnit.",
+};
+
+// Místa pro ozdoby na obrázku stromu (souřadnice v obrázku 864 × 1152).
+export const MISTA = {
+  spicka: [[533, 132]],
+  nahore: [[470, 305], [600, 298]],
+  uprostred: [[432, 415], [640, 408]],
+  dole: [[398, 535], [688, 528]],
+  pod: [[400, 1040]],
+};
+export const RAK_MISTO = [560, 470];
+
+
+export const SPATNE = [
+  "Tohle to není. Zkuste to ještě jednou.",
+  "Skoro… ale ne. Rozhlédněte se kolem.",
+  "Ozdoba zavrtí hlavou. Zkuste jinou odpověď.",
+  "Ještě ne. Špatná odpověď nic nestojí.",
+];
+
+export const ZDROJE = [
+  "Hudba: Chtíc, aby spal a Narodil se Kristus Pán, nahrávky Pavel Fric (Wikimedia Commons, CC BY-SA 4.0), pro hru zkráceny a upraveny.",
+  "Zvonková verze Narodil se Kristus Pán podle notového zápisu z české Wikipedie (CC BY-SA 4.0).",
+  "Ostatní koledy jsou vlastní úpravy podle volných MIDI souborů Rabanus Flavus z Wikimedia Commons (CC0).",
+  "Mapa: © přispěvatelé OpenStreetMap (ODbL), knihovna Leaflet.",
+  "Příběh, obrázky a aplikace: tvůrce hry Osm ozdob pro Rakovník.",
+];
+
+// Délky smyček v sekundách (po dekódování MP3). Podle nich se hlídá plynulé opakování.
+export const HUDBA = {
+  "01-nesem": 64.817, "02-rolnicky": 55.3545, "03-ticha-noc": 111.0609, "04-jedlicko": 46.2762,
+  "05-vaclav": 76.3903, "06-adeste": 136.0159, "07-chtic": 37.0, "08-narodil-zvonky": 41.7391, "09-narodil": 31.2,
+};
+
+// Pěší trasa radnice → stanoviště → strom (OpenStreetMap, z mapa-trasy.html).
+export const TRASA = [[50.104415,13.728732],[50.104264,13.729588],[50.104207,13.729565],[50.104156,13.729544],[50.104095,13.729937],[50.104034,13.729916],[50.103948,13.729888],[50.103609,13.729783],[50.103258,13.729664],[50.10295,13.729552],[50.102889,13.729509],[50.102897,13.729458],[50.102908,13.729381],[50.102866,13.729372],[50.10283,13.72936],[50.102795,13.729347],[50.102765,13.729336],[50.102715,13.729318],[50.102765,13.729336],[50.102795,13.729347],[50.10283,13.72936],[50.102866,13.729372],[50.102908,13.729381],[50.102897,13.729458],[50.102889,13.729509],[50.10288,13.729572],[50.102725,13.730616],[50.102938,13.730686],[50.103102,13.730742],[50.103111,13.730753],[50.103113,13.730767],[50.103108,13.730809],[50.103094,13.730923],[50.103095,13.73094],[50.103103,13.730961],[50.103115,13.730974],[50.103125,13.730985],[50.103135,13.731007],[50.103141,13.731046],[50.103121,13.73118],[50.103277,13.73118],[50.103323,13.731183],[50.103493,13.731214],[50.103684,13.731257],[50.103813,13.731291],[50.103852,13.731305],[50.103781,13.731713],[50.103823,13.731733],[50.10379,13.731886],[50.103759,13.731876],[50.10379,13.731886],[50.10382,13.732055],[50.103781,13.732283],[50.103814,13.732299],[50.103781,13.732283],[50.103752,13.732271],[50.10366,13.732721],[50.103659,13.732729],[50.10365,13.732788],[50.103591,13.732878],[50.103513,13.732905],[50.103301,13.733156],[50.103149,13.733321],[50.1031,13.733351],[50.103065,13.733357],[50.103038,13.733323],[50.102995,13.733172],[50.102992,13.733134],[50.102984,13.73314],[50.102913,13.733142],[50.102799,13.733154],[50.102518,13.733185],[50.102519,13.733058],[50.102518,13.733185],[50.102535,13.733472],[50.102583,13.733561],[50.102647,13.733671],[50.102872,13.733845],[50.102979,13.733936],[50.103256,13.734162],[50.103324,13.734217],[50.103479,13.734337],[50.103612,13.734452],[50.103621,13.734428],[50.103641,13.734371],[50.103663,13.734309],[50.103678,13.734265],[50.10369,13.734232],[50.103801,13.733706],[50.103902,13.733008],[50.103942,13.732998],[50.103995,13.733016],[50.104076,13.73305],[50.104078,13.732958],[50.104065,13.73287],[50.104061,13.732842],[50.104166,13.732765],[50.104125,13.732637],[50.104166,13.732765],[50.104231,13.732714],[50.10425,13.732699],[50.104283,13.732675],[50.104321,13.732678],[50.104501,13.732735],[50.104684,13.732774],[50.104729,13.732807],[50.104756,13.732863],[50.104849,13.732715],[50.10487,13.73269],[50.104896,13.732673],[50.104948,13.732652],[50.104978,13.732654],[50.105013,13.732653],[50.105033,13.732639],[50.105047,13.732606],[50.105063,13.73256],[50.105121,13.732386],[50.105126,13.73237],[50.105146,13.732306],[50.10527,13.731896],[50.105275,13.731866],[50.105275,13.731832],[50.105273,13.731733],[50.105554,13.731934],[50.105586,13.731943],[50.105612,13.731927],[50.105628,13.731907],[50.105696,13.731746],[50.105709,13.731773],[50.105724,13.731799],[50.105758,13.731815],[50.105794,13.73179],[50.10582,13.73182],[50.105882,13.731863],[50.10582,13.73182],[50.105794,13.73179],[50.105758,13.731815],[50.105724,13.731799],[50.105709,13.731773],[50.105696,13.731746],[50.105628,13.731907],[50.105612,13.731927],[50.105586,13.731943],[50.105554,13.731934],[50.105273,13.731733],[50.105231,13.731642],[50.105177,13.731555],[50.105082,13.731416],[50.105056,13.731331],[50.105004,13.731256],[50.104705,13.731029],[50.104562,13.730926],[50.104364,13.730787],[50.104329,13.730764],[50.104391,13.730434],[50.10434,13.730411],[50.104276,13.730381],[50.104209,13.73035],[50.104133,13.730314],[50.104017,13.730976],[50.104001,13.731067],[50.104017,13.730976],[50.104133,13.730314],[50.104209,13.73035],[50.104339,13.729619],[50.104457,13.728959]];

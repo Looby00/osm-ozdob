@@ -31,13 +31,13 @@ export const INFO = [
   },
   {
     nadpis: "Pro koho",
-    text: "Pro kamarády, rodiny i kolegy od 15 let. Hádanku u morového sloupu zvládnou i děti kolem deseti let. Celý tým hraje na jednom telefonu. Hra je zdarma a bez registrace.",
+    text: "Pro rodiny s dětmi, kamarády i kolegy. Hra je vhodná od 7 let. Mladší děti ji nejlépe zvládnou s pomocí dospělého, protože některé úlohy jsou těžší. Celý tým hraje na jednom telefonu. Hra je zdarma a bez registrace.",
   },
 ];
 
 export const TIPY = [
   "Zapněte si zvuk. Ke každému místu hraje koleda a obrázky skrývají zvuková překvapení. Zkuste klepnout třeba na koně nebo na měsíc.",
-  "Hra si postup pamatuje. Můžete ji kdykoli zavřít a pak pokračovat.",
+  "Hra si postup pamatuje, takže ji můžete kdykoli zavřít a pak pokračovat. Hrajte ale v Chrome nebo Safari. V prohlížeči uvnitř Messengeru nebo Facebooku se postup ztrácí.",
   "Choďte spolu a dávejte pozor na silnici.",
 ];
 
@@ -50,13 +50,13 @@ export const UVOD = [
 
 export const OZDOBY = {
   darecek: { nazev: "dáreček", patro: "pod" },
-  kun: { nazev: "kůň", patro: "dole" },
+  kun: { nazev: "kůň", patro: "uprostred" },
   andel: { nazev: "anděl", patro: "nahore" },
-  rybka: { nazev: "rybka", patro: "dole" },
+  rybka: { nazev: "rybka", patro: "uprostred" },
   ptacek: { nazev: "ptáček", patro: "nahore" },
-  kniha: { nazev: "kniha", patro: "uprostred" },
+  kniha: { nazev: "kniha", patro: "dole" },
   hvezda: { nazev: "hvězda", patro: "spicka" },
-  zvonecek: { nazev: "zvoneček", patro: "uprostred" },
+  zvonecek: { nazev: "zvoneček", patro: "dole" },
 };
 
 export const PATRA = {
@@ -69,7 +69,7 @@ export const PATRA = {
 
 export const STANOVISTE = [
   {
-    id: 1, nazev: "Radnice", titul: "Dáreček, který neutekl", misto: "radnice s hodinami, Husovo náměstí",
+    id: 1, nazev: "Radnice", titul: "Dáreček, který neutekl", misto: "radnice s hodinami, Husovo náměstí", kam: "k radnici",
     lat: 50.10441, lng: 13.72873, video: "radnice", hudba: "01-nesem", ozdoba: "darecek",
     pribeh: [
       "Pod stromem ve sněhu leží malá červená krabička se zlatou mašlí. Jediná ozdoba, která neutekla. Ne že by nechtěla. Dárky prostě nechodí, dárky se nosí. Když se k ní skloníte, ozve se zevnitř: „Konečně! Já myslel, že tu zmrznu do Tří králů.“",
@@ -84,16 +84,15 @@ export const STANOVISTE = [
     },
     po: ["„Správně. Ty hodiny odbily půlnoc, když to všechno začalo,“ řekne dáreček. „Tak jo, jdu s vámi. Teda vy jdete se mnou. Teda vy mě nesete.“"],
     prani: "Já na větev nepatřím. Dárky se dávají tam, kam se na Štědrý večer všichni podívají nejdřív.",
-    cestou: "„Ta malá kopýtka ve sněhu vedou dolů ke koním u bývalé knihovny,“ ukáže dáreček. „Kůň vždycky říkal, že tam má příbuzné. A kdyby vás cestou zastavily husy, pusťte je. V Rakovníku mají husy přednost, to ví každý řidič.“",
     dalsi: 274,
   },
   {
-    id: 2, nazev: "Koně", titul: "Hříbě ze skla", misto: "sousoší Koně u bývalé knihovny",
+    id: 2, nazev: "Koně", titul: "Hříbě ze skla", misto: "sousoší Koně u bývalé knihovny", kam: "ke koním",
     lat: 50.10271, lng: 13.72935, video: "kone", hudba: "02-rolnicky", ozdoba: "kun",
     pribeh: [
       "Před budovou bývalé knihovny stojí dva bronzoví koně. Knihovna se už odstěhovala, ale koním to nikdo neřekl, tak tu stojí dál a čekají, až jim někdo přečte pohádku.",
       "Mezi jejich kopyty se ve sněhu krčí malý skleněný koník. Celou noc se snaží vypadat jako hříbě. „Je nějaký průhledný,“ říká první kůň. „A cinká, když kýchne,“ dodá druhý.",
-      "Koník by tu rád zůstal. Na stromě se celý rok nikam nepodívá a tady je aspoň výhled na silnici. Bronzoví koně mají ale pravidlo: do stáda patří jen ten, kdo ví, jak pevně stádo stojí na zemi. Koník je moc malý a zpod koní to nespočítá. Pomozte mu.",
+      "Koník by tu rád zůstal s velkými koňmi. Ti mu ale řeknou: „Do našeho stáda patří jen ten, kdo ví, kolika kopyty stojíme na zemi.“ Koník je moc malý a zpod koní to nespočítá. Pomozte mu.",
     ],
     uloha: {
       typ: "cislo", popis: "Spočítejte",
@@ -102,12 +101,11 @@ export const STANOVISTE = [
       napovedy: ["Počítejte jen kopyta, která stojí na zemi nebo na podstavci. Zvednutá se nepočítají.", "Dva koně mají dohromady osm nohou. Kolik z nich je ve vzduchu?"],
     },
     po: ["„Správně,“ řeknou koně. „A teď poslouchej, malej. Ty bys tu do týdne zmrzl. Jdi domů na strom a na jaře nás přijď navštívit.“ Koník smutně kývne a skočí vám do krabice."],
-    prani: "Výšky mi nedělají dobře. Kopyta chci mít co nejblíž zemi.",
-    cestou: "„Kdyby kolem vás jelo auto s balíkem na střeše, mávejte na něj,“ říká dáreček. „V Rakovníku už jeden takový dárek projel na střeše auta celé město, než si toho řidič všiml. Já tam nahoru nechci.“ Na konci Nádražní uvidíte kostel a před ním dvě světla, která troubí.",
+    prani: "Koně se nejlíp cítí uprostřed stáda. Pověste mě doprostřed stromu, mezi ostatní.",
     dalsi: 359,
   },
   {
-    id: 3, nazev: "Andělé", titul: "Koleda, kterou malý anděl zapomněl", misto: "světelní andělé před kostelem sv. Bartoloměje",
+    id: 3, nazev: "Andělé", titul: "Koleda, kterou malý anděl zapomněl", misto: "světelní andělé před kostelem sv. Bartoloměje", kam: "k andělům",
     lat: 50.10382, lng: 13.73227, video: "andele", hudba: "03-ticha-noc", ozdoba: "andel",
     pribeh: [
       "Před kostelem svatého Bartoloměje stojí dva velcí andělé ze světýlek a troubí do noci. Kostel tu stojí od 14. století. Zvony má vedle v samostatné zvonici, protože jeho věž by je neunesla.",
@@ -123,32 +121,30 @@ export const STANOVISTE = [
     },
     po: ["Malý anděl si verš zazpívá třikrát za sebou, aby ho už nezapomněl. Velcí andělé mu zatroubí na rozloučenou, až se zachvějí okna v okolních domech. „A teď domů,“ řeknou mu. „Na stromě budeš zpívat ty.“"],
     prani: "Andělé patří k nebi, takže vysoko. Jen ne úplně nahoru. Tam patří hvězda a té se do cesty nikdo neplete.",
-    cestou: "„Viděl jsem, jak se něco zlatého mihlo dolů do parku,“ říká dáreček. „Buď rybka, nebo někdo ztratil řetízek. Jdeme k Masarykovi.“",
     dalsi: 204,
   },
   {
-    id: 4, nazev: "U Masára", titul: "Kdo má rybku", misto: "socha T. G. Masaryka a fontána v Čermákových sadech",
+    id: 4, nazev: "U Masára", titul: "Kdo má rybku", misto: "socha T. G. Masaryka a fontána v Čermákových sadech", kam: "k soše Masaryka",
     lat: 50.10259, lng: 13.73306, video: "u-masara", hudba: "04-jedlicko", ozdoba: "rybka",
     pribeh: [
-      "V Čermákových sadech stojí socha prezidenta Masaryka. Fontána před ní v zimě zamrzne a bruslí se na ní.",
+      "V Čermákových sadech stojí socha prezidenta Masaryka. Fontánu před ní na zimu vypouštějí. Dnes v noci je ale zázrakem plná ledu a dá se na ní bruslit.",
       "Zlatá rybka sem dohopkala po sněhu, což pro rybu není žádná legrace. Někdo jí řekl, že ryby mají v Česku o Vánocích hlavní roli. Teprve cestou jí došlo, co ta role obnáší, a schovala se pod led.",
-      "Jenže teď pod ledem není. Ze sněhu u fontány vykukují tři zvířata z rakovnického potoka: vydra, nutrie a kapybara. V Rakovníku se dodnes nikdo neshodne, které z nich v potoce opravdu žije, a tak pro jistotu přišla všechna tři. Jedno z nich má rybku schovanou za zády.",
+      "Pod ledem už ale rybka není. Ze sněhu u fontány vykukují tři zvířata z rakovnického potoka: vydra, nutrie a kapybara. V Rakovníku se dodnes nikdo neshodne, které z nich v potoce opravdu žije, a tak pro jistotu přišla všechna tři. Jedno z nich má rybku schovanou za zády.",
       "Masaryk se na ně z podstavce dívá a povzdechne si: „Nebát se a nekrást, říkal jsem. To první vám jde.“",
     ],
     uloha: {
-      typ: "volba", popis: "Jen jedno zvíře mluví pravdu, zbylá dvě lžou",
-      vyroky: [["Vydra", "Rybku nemám."], ["Nutrie", "Rybku má kapybara."], ["Kapybara", "Nutrie lže."]],
+      typ: "volba", popis: "Jedno zvíře lže, zbylá dvě mluví pravdu",
+      vyroky: [["Vydra", "Já rybku nemám."], ["Nutrie", "Rybku má vydra."], ["Kapybara", "Nutrie mluví pravdu."]],
       zadani: ["Kdo má rybku?"],
       moznosti: ["Vydra", "Nutrie", "Kapybara"], spravne: "Vydra", reseni: "Vydra",
-      napovedy: ["Zkuste postupně, že rybku má každé zvíře, a spočítejte, kolik z nich pak mluví pravdu.", "Kdyby ji měla kapybara, mluvila by pravdu vydra i nutrie. To jsou dvě, a to nejde."],
+      napovedy: ["Kapybara říká totéž co nutrie. Kdyby nutrie lhala, lhala by i kapybara, a lže jen jedno zvíře.", "Nutrie mluví pravdu. Kdo má tedy podle ní rybku?"],
     },
     po: ["Vydra vrátí rybku a tváří se, že ji jen hlídala. Masaryk spokojeně pokývá hlavou.", "Rybka se vám v krabici třese ještě dlouho. „Kapr,“ šeptá, „já nejsem kapr.“"],
-    prani: "Ryby se drží u dna. Nahoru mě nedávejte, z výšky se mi točí hlava.",
-    cestou: "Nad parkem krouží malý ptáček a míří k Pražské bráně. „Ten chtěl vždycky do Prahy,“ povzdechne si dáreček. „Doufám, že ho ta brána zmátla.“",
+    prani: "Nahoru mě nedávejte, z výšky se mi točí hlava. Dolů taky ne, tam by si mě každý prohlížel a vzpomněl si na kapra.",
     dalsi: 176,
   },
   {
-    id: 5, nazev: "Pražská brána", titul: "Ptáček, který chtěl do Prahy", misto: "Pražská brána",
+    id: 5, nazev: "Pražská brána", titul: "Ptáček, který chtěl do Prahy", misto: "Pražská brána", kam: "k Pražské bráně",
     lat: 50.10364, lng: 13.73437, video: "prazska-brana", hudba: "05-vaclav", ozdoba: "ptacek",
     pribeh: [
       "Pražskou bránu začali stavět v roce 1516 a vedla z ní cesta do Prahy.",
@@ -175,16 +171,15 @@ export const STANOVISTE = [
     },
     po: ["„Tak tohle není Praha?“ diví se ptáček. „No, aspoň je to tu hezčí.“ A poslušně si sedne do krabice."],
     prani: "Ptáci sedají vysoko. Na úplnou špičku mě ale nedávejte, tam fouká a já jsem jen ze skla.",
-    cestou: "„Kniha šla za Čtenářem,“ hlásí dáreček. „Prý je hned vedle i nová knihovna. Koně se to zase dozvědí poslední.“",
     dalsi: 160,
   },
   {
-    id: 6, nazev: "Čtenář", titul: "Kniha, kterou nikdo neotevřel", misto: "socha Čtenář v křesle před gymnáziem",
+    id: 6, nazev: "Čtenář", titul: "Kniha, kterou nikdo neotevřel", misto: "socha Čtenář v křesle před gymnáziem", kam: "ke Čtenáři",
     lat: 50.10416, lng: 13.73261, video: "ctenar", hudba: "06-adeste", ozdoba: "kniha",
     pribeh: [
       "Před gymnáziem sedí v křesle bronzový Čtenář a čte. Stojí tu teprve od roku 2024 a Rakovník se o něj pohádal dřív, než ho postavili. Půlka města psala, že je krásný, druhá půlka, že by radši veřejné záchody. Nakonec všechny usmířil jeden komentář: „Nemáme WC, ale máme sochu.“",
       "Malá skleněná knížka sem přiběhla, protože celý život visí na stromě a nikdo ji nikdy neotevřel. Čtenář je první, kdo si ji přečetl. Kousek odtud tlačí Sisyfos do kopce svou kouli a rád by pomohl, ale má plné ruce.",
-      "Knížka se ráda vrátí, má jen jeden problém. Jak utíkala, vypadala jí písmena z nápisu na hřbetu a rozsypala se po sněhu kolem Čtenáře. Bez nápisu teď neví, kam se chtěla podívat.",
+      "Knížka se ráda vrátí. Předtím ale chce vědět, před jakou budovou Čtenář sedí. Čtenář jí to napsal do sněhu, jenže vítr písmena rozfoukal. Poskládejte je zpátky.",
     ],
     uloha: {
       typ: "pismena", popis: "Písmena ve sněhu",
@@ -192,13 +187,12 @@ export const STANOVISTE = [
       pismena: ["N", "K", "O", "V", "I", "H", "A", "N"], spravne: "KNIHOVNA", reseni: "KNIHOVNA",
       napovedy: ["Je to místo, kde bydlí knihy.", "Začíná na K a končí na A. Jedna taková stojí hned za Čtenářem."],
     },
-    po: ["Knížka chtěla vidět knihovnu. Prý se přestěhovala sem, hned za Čtenáře, a knížka ji chtěla aspoň jednou vidět zevnitř. „Řekněte to někdo koním,“ zamumlá dáreček."],
+    po: ["„Knihovna!“ rozzáří se knížka. „Tam bydlí spousta knížek a lidé si je každý den otevírají.“ Pak spokojeně skočí do krabice. „Až mě po Vánocích sundáte ze stromu, vezměte mě tam někdy taky.“"],
     prani: "Knížku musí být vidět, jinak ji nikdo neotevře. Pověste mě do výšky očí.",
-    cestou: "„Podívejte se nahoru,“ šeptá dáreček. „Na Vysoké bráně něco svítí, a lampa to není.“ Po chvíli dodá: „Jestli jsem ponožky, tak mi to prosím neříkejte hned.“",
     dalsi: 270,
   },
   {
-    id: 7, nazev: "Vysoká brána", titul: "Hvězda, která se bojí slézt", misto: "Vysoká brána, ulice Vysoká",
+    id: 7, nazev: "Vysoká brána", titul: "Hvězda, která se bojí slézt", misto: "Vysoká brána, ulice Vysoká", kam: "k Vysoké bráně",
     lat: 50.10588, lng: 13.73187, video: "vysoka-brana", hudba: "07-chtic", ozdoba: "hvezda",
     pribeh: [
       "Vysokou bránu postavili v letech 1518 až 1525 na nejvyšším místě městských hradeb. I se střechou měří 46 metrů. Pod střechou kdysi bydlel branný. Z výšky hlídal, jestli někde nehoří nebo jestli k městu nejde nepřítel, a hned to hlásil dolů.",
@@ -213,11 +207,10 @@ export const STANOVISTE = [
     },
     po: ["Čtyři okna, čtyři zastávky. Hvězda sestupuje okno po okně a na každém si chvíli posedí. Dole vám skočí do dlaní a celá se třese. „Hlídání nechám jiným,“ slíbí. „Na stromě budu svítit. To umím líp.“"],
     prani: "Já jsem nejvýš, nebo nikde. Jiné místo než špička mě nezajímá.",
-    cestou: "„Slyšíte to cinkání?“ zastaví se dáreček. „To bude zvoneček. Ten cinká vždycky, když je nervózní.“",
     dalsi: 321,
   },
   {
-    id: 8, nazev: "Morový sloup", titul: "Zvoneček na řetězu", misto: "morový sloup na Husově náměstí",
+    id: 8, nazev: "Morový sloup", titul: "Zvoneček na řetězu", misto: "morový sloup na Husově náměstí", kam: "k morovému sloupu",
     lat: 50.10403, lng: 13.73108, video: "morak", hudba: "08-narodil-zvonky", ozdoba: "zvonecek",
     pribeh: [
       "Morový sloup postavili Rakovničtí jako poděkování, že je minula morová nákaza. Nahoře stojí Panna Marie a pod ní svatí, kteří odjakživa hlídají město.",
@@ -232,8 +225,7 @@ export const STANOVISTE = [
       napovedy: ["Podívejte se dolů. Co vede kolem sloupu dokola?", "Spojuje kamenné sloupky kolem sloupu."],
     },
     po: ["Zvoneček visí na řetězu mezi dvěma sloupky a tiše cinká do sněhu. Když ho sundáte, rozcinká se tak radostně, že se otočí i holubi na náměstí. Velké zvony nenašel, ale přišel na to, že i malý zvoneček je slyšet, když cinká ve správnou chvíli."],
-    prani: "Zvoneček má viset tam, kam dosáhne každá ruka. Kdo jde kolem, ať si cinkne.",
-    cestou: "„Tak, všichni jsou zpátky,“ oddychne si dáreček. „Jdeme ke stromu. A pak mě konečně otevřete.“",
+    prani: "Zvoneček má viset tam, kam dosáhne každá ruka, i ta dětská. Kdo jde kolem, ať si cinkne.",
     dalsi: 168,
   },
 ];
@@ -287,8 +279,8 @@ export const PREKVAPENI = {
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
   ],
   andele: [
-    { x: 30, y: 52, r: 9, zvuk: "trumpeta", text: "Tú tú tú!" },
-    { x: 71, y: 56, r: 9, zvuk: "trumpeta2", text: "Tá dá!" },
+    { x: 30, y: 52, r: 9, zvuk: "trumpeta", text: "Tú tú tú!", navic: [[27, 61, 9], [27, 68, 8], [15, 61, 5]] },
+    { x: 71, y: 56, r: 9, zvuk: "trumpeta2", text: "Tá dá!", navic: [[67, 61, 9], [67, 68, 8], [80, 59, 5]] },
     { x: 19, y: 41, r: 6, zvuk: "zvony", text: "Bim bam bom" },
     { x: 47, y: 41, r: 6, zvuk: "melodie", text: "Tralala" },
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
@@ -300,7 +292,7 @@ export const PREKVAPENI = {
     { x: 58, y: 11, r: 6, zvuk: "noc", text: "Hú hú" },
   ],
   "prazska-brana": [
-    { x: 52, y: 32, r: 7, zvuk: "vrabec", text: "Píp píp" },
+    { x: 78.5, y: 18, r: 5, zvuk: "vrabec", text: "Píp píp" },
     { x: 15, y: 27, r: 11, zvuk: "vrana", text: "Krá krá" },
     { x: 87, y: 73, r: 4.5, zvuk: "rolnicky", text: "Cililink" },
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
@@ -314,12 +306,11 @@ export const PREKVAPENI = {
   "vysoka-brana": [
     { x: 32, y: 12, r: 6, zvuk: "hvezda", text: "Blik!" },
     { x: 38, y: 39, r: 5, zvuk: "roh", text: "Túúú!" },
-    { x: 85, y: 70, r: 7, zvuk: "snih", text: "Žuch!" },
+    { x: 54, y: 46, r: 6, zvuk: "snih", text: "Žuch!" },
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
   ],
   morak: [
-    { x: 60, y: 69, r: 9, zvuk: "zvonecek", text: "Cililink!" },
-    { x: 67, y: 22, r: 6, zvuk: "zvonkohra", text: "Cink" },
+    { x: 68, y: 25, r: 6, zvuk: "uzas", text: "Óóóó!", navic: [[68, 35, 6], [70, 46, 8], [71, 56, 9]] },
     { x: 29, y: 53, r: 6, zvuk: "zvony", text: "Bim bam" },
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
   ],
@@ -359,6 +350,9 @@ const ZVUKY = [
   ["vrabec", "Joseph Sardin - Passer domesticus tschilp call.oga", "Joseph Sardin", "CC0"],
   ["rolničky", "Sleigh bells.wav", "The Midnite Wolf", "CC0"],
   ["zvony", "Salve Regina.ogg", "Andreasdziewior", "CC BY-SA 2.0 DE"],
+  ["užaslé óóó, 1. hlas", "LL-Q1860 (eng)-Grendelkhan-ooh.wav", "Grendelkhan", "CC0"],
+  ["2. hlas", "LL-Q1860 (eng)-Wodencafe-ooh.wav", "Wodencafe", "CC0"],
+  ["3. hlas", "LL-Q1860 (eng)-Flame, not lame-ooh-wee.wav", "Flame, not lame", "CC0"],
 ];
 const odkaz = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
 const zvukyZdroje = ZVUKY.map(([co, soubor, autor, lic]) =>

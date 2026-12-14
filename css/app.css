@@ -321,7 +321,6 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 }
 .prani::before { content: ""; position: absolute; left: 28px; top: -10px; border: 10px solid transparent; border-top: 0; border-bottom-color: #fdf6e3; }
 .prani b { display: block; font-family: var(--pismo); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: #9b6d10; margin-bottom: 2px; }
-.cestou { text-align: left; color: var(--tlumeny); font-size: 1rem; }
 
 /* Krabice */
 #krabice {
@@ -332,8 +331,8 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 }
 #krabice .popis { flex: none; display: grid; line-height: 1.1; color: #ffe8c4; font-weight: 700; font-size: .85rem; text-align: center; min-width: 56px; }
 #krabice .popis b { font-size: 1.2rem; }
-#krabice .prihradky { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; height: 100%; }
-#krabice .prihradka { border-radius: 8px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); display: grid; place-items: center; padding: 2px; }
+#krabice .prihradky { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; height: 100%; }
+#krabice .prihradka { min-width: 0; border-radius: 8px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); display: grid; place-items: center; padding: 2px; }
 #krabice .prihradka svg { width: 100%; height: 100%; max-height: 50px; }
 #krabice.ted { animation: krabice .7s; }
 @keyframes krabice { 30% { transform: translateY(-8px); } 60% { transform: translateY(2px); } }
@@ -409,14 +408,14 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 .darek-pulz { animation: darek .9s ease-in-out infinite; }
 @keyframes darek { 0%, 100% { transform: translate(-50%, -38%) rotate(0); } 25% { transform: translate(-50%, -38%) rotate(-9deg); } 75% { transform: translate(-50%, -38%) rotate(9deg); } }
 .finale-krabice {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; margin: 12px 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; margin: 12px 0; width: 100%; box-sizing: border-box;
   border-radius: 16px; background: linear-gradient(180deg, #7a4a22, #5a3416); border: 2px solid #a86a33;
 }
 .finale-krabice button {
-  position: relative; aspect-ratio: 1; border-radius: 12px; border: 0; padding: 6px; background: rgba(0, 0, 0, .28);
+  position: relative; width: 100%; min-width: 0; aspect-ratio: 1; border-radius: 12px; border: 0; padding: 6px; background: rgba(0, 0, 0, .28);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); cursor: grab; touch-action: none;
 }
-.finale-krabice button svg { width: 100%; height: 100%; pointer-events: none; }
+.finale-krabice button svg { display: block; width: 100%; height: 100%; max-width: 100%; pointer-events: none; }
 .finale-krabice button.vybrana { background: rgba(242, 201, 76, .35); box-shadow: inset 0 0 0 3px var(--zlata); transform: translateY(-4px); }
 .finale-krabice button.prazdna { visibility: hidden; }
 .finale-krabice button.ceka svg { opacity: .25; }
@@ -472,3 +471,21 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 body[data-obr="mapa"] #hlaska { top: calc(var(--lista) + var(--top) + 14px); bottom: auto; transform: translate(-50%, -20px); }
 body[data-obr="mapa"] #hlaska.videt { transform: translate(-50%, 0); }
 .fakt b { font-size: 1.08rem; white-space: nowrap; }
+
+/* Předčítání textu */
+.cist {
+  display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 14px; padding: 7px 14px 7px 10px; min-height: 40px;
+  border: 1.5px solid rgba(242, 201, 76, .55); border-radius: 999px; background: rgba(242, 201, 76, .1);
+  color: var(--zlata-2); font: 700 .92rem/1.1 var(--pismo); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cist svg { width: 20px; height: 20px; flex: none; }
+.cist.cte { background: var(--zlata); border-color: var(--zlata); color: #2a2210; }
+.cist.cte .vlna { animation: vlna 1.1s ease-in-out infinite; }
+.cist.cte .vlna.druha { animation-delay: .25s; }
+@keyframes vlna { 50% { opacity: .25; } }
+.uspech .cist { margin: 2px auto 12px; }
+
+/* Upozornění: hra otevřená uvnitř Messengeru nebo Facebooku */
+.upozorneni { border-color: rgba(242, 201, 76, .6); background: rgba(242, 201, 76, .08); }
+.upozorneni h3 { color: var(--zlata-2); }
+.upozorneni .tlacitka { margin-top: 12px; }

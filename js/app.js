@@ -282,7 +282,7 @@ function ikonaZvuku() {
   b.innerHTML = S.zvuk ? IKONA_ZVUK : IKONA_TICHO;
   b.setAttribute("aria-label", S.zvuk ? "Vypnout zvuk" : "Zapnout zvuk");
 }
-/* ---------- Vyprávění: namluvené příběhy (hlas Nikol z ElevenLabs), hudba mezitím hraje potichu ---------- */
+/* ---------- Vyprávění: namluvené příběhy, hudba mezitím hraje potichu ---------- */
 const IKONA_CIST = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="vlna" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="vlna druha" d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const Vypraveni = {
   bezi: null,       // tlačítko, jehož vyprávění právě hraje nebo se načítá
@@ -706,6 +706,10 @@ function obrUvod() {
       <div class="fakt"><b>60–70 min</b><span>i s úlohami</span></div>
       <div class="fakt"><b>8 úloh</b><span>a finále u stromu</span></div>
     </div>
+    <div class="fakta dve">
+      <div class="fakt"><b>od 7 let</b><span>pro děti i dospělé</span></div>
+      <div class="fakt"><b>i v týmu</b><span>stačí jeden telefon</span></div>
+    </div>
     ${INFO.map((b, i) => `<div class="karta info-karta"><div class="ozd">${ozdobaSVG(ikony[i])}</div><div><h3>${b.nadpis}</h3><p>${b.text}</p></div></div>`).join("")}
     <div class="karta"><h3>Než vyrazíte</h3><ul class="tipy">${TIPY.map((t) => `<li>${t}</li>`).join("")}</ul></div>
     <div class="tlacitka">
@@ -1015,25 +1019,24 @@ const TYPY = {
 
   volba(st, el) {
     const u = st.uloha;
-    const TVAR = { Vydra: "🦦", Nutrie: "🦫", Kapybara: "🐹" };
     let vyber = null;
-    el.innerHTML = `<div class="zvirata">${u.vyroky.map(([kdo, co]) => `
-        <button type="button" class="zvire" data-kdo="${kdo}">
-          <span class="tvar" aria-hidden="true">${TVAR[kdo] || "?"}</span>
-          <span><b>${kdo}</b><span class="bublina">„${co}“</span></span>
+    el.innerHTML = `<div class="volby">${u.moznosti.map((m, i) => `
+        <button type="button" class="volba" data-i="${i}" aria-pressed="false">
+          <span class="tvar" aria-hidden="true">${m.ikona || "?"}</span>
+          <span><b>${m.text}</b>${m.rika ? `<span class="bublina">„${m.rika}“</span>` : ""}</span>
         </button>`).join("")}</div>
       <p class="otazka">${u.otazka}</p>
-      <button class="btn plny" type="button" id="over" disabled>Vyberte zvíře</button>`;
+      <button class="btn plny" type="button" id="over" disabled>Vyberte odpověď</button>`;
     el.addEventListener("click", (e) => {
-      const z = e.target.closest(".zvire");
+      const z = e.target.closest(".volba");
       if (!z) return;
-      vyber = z.dataset.kdo;
-      $$(".zvire", el).forEach((x) => x.classList.toggle("vybrane", x === z));
+      vyber = u.moznosti[Number(z.dataset.i)];
+      $$(".volba", el).forEach((x) => { x.classList.toggle("vybrane", x === z); x.setAttribute("aria-pressed", String(x === z)); });
       const b = $("#over", el);
       b.disabled = false;
-      b.textContent = `Rybku má ${vyber.toLowerCase()}`;
+      b.textContent = u.tlacitko || "Potvrdit";
     });
-    $("#over", el).addEventListener("click", () => (vyber === u.spravne ? vyreseno(st) : spatne(u.spatne.replace("{kdo}", vyber))));
+    $("#over", el).addEventListener("click", () => (vyber?.text === u.spravne ? vyreseno(st) : spatne(vyber?.spatne || u.spatne)));
   },
 
   chyby(st, el) {

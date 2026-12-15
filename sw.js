@@ -1,6 +1,6 @@
 // Offline režim: aplikace, obrázky a hudba se ukládají do telefonu.
 // Zvukové efekty (audio/efekty) se ukládají postupně, jak je hra na stanovištích načte.
-const VERZE = "osm-ozdob-v1";
+const VERZE = "osm-ozdob-v2";
 const DLAZDICE = "osm-ozdob-mapa";
 const ZAKLAD = [
   "./", "index.html", "manifest.webmanifest",

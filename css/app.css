@@ -61,6 +61,16 @@ a { color: var(--zlata-2); }
   background: rgba(13, 24, 48, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--linka);
 }
+/* Mimo hru (úvod, prolog, výsledek) zůstane z lišty jen tlačítko zvuku v pravém horním rohu. */
+#lista.jen-zvuk {
+  position: fixed; top: 0; right: 0; height: auto; padding: calc(var(--top) + 8px) 10px 0 0;
+  background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none;
+}
+#lista.jen-zvuk #btn-menu, #lista.jen-zvuk #cas { display: none; }
+#lista.jen-zvuk #btn-zvuk {
+  pointer-events: auto; border-radius: 50%; background: rgba(13, 24, 48, .6);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
 #cas {
   font: 700 1.25rem/1 var(--pismo); font-variant-numeric: tabular-nums; letter-spacing: .04em;
   padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .07); position: relative;
@@ -121,6 +131,9 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 .uvod-titul { position: relative; z-index: 2; margin-top: -120px; text-align: center; padding: 0 8px; }
 .uvod-titul h1 { font-size: 2.3rem; text-shadow: 0 2px 18px rgba(0, 0, 0, .6); }
 .uvod-titul p { color: var(--zlata-2); font-size: 1.05rem; }
+.uvod-titul h2 { font-size: 2rem; text-shadow: 0 2px 18px rgba(0, 0, 0, .6); }
+.uvod-titul .cist { margin: 6px 0 0; }
+.prolog .pribeh { margin-top: 18px; }
 .fakta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 6px; }
 .fakt { text-align: center; padding: 12px 6px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid var(--linka); }
 .fakt b { display: block; font-size: 1.2rem; color: var(--zlata-2); }
@@ -221,9 +234,8 @@ body.hra #obsah { padding-bottom: calc(var(--krabice) + var(--bottom) + 12px); }
 .otazka { font-weight: 700; margin: 4px 0 10px; }
 
 /* Chyby v obrázku */
-.chyby-obal { position: relative; margin: 0 -6px 10px; border-radius: 14px; overflow: auto; -webkit-overflow-scrolling: touch; max-height: 70vh; background: #000; }
+.chyby-obal { position: relative; margin: 0 -6px 10px; border-radius: 14px; overflow: hidden; background: #000; }
 .chyby-plocha { position: relative; width: 100%; touch-action: manipulation; cursor: crosshair; }
-.chyby-plocha.zoom { width: 200%; }
 .chyby-plocha img { width: 100%; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .krouzek {
   position: absolute; border-radius: 50%; border: 4px solid var(--zlata); box-shadow: 0 0 0 3px rgba(0, 0, 0, .4), 0 0 18px var(--zlata);
@@ -472,7 +484,7 @@ body[data-obr="mapa"] #hlaska { top: calc(var(--lista) + var(--top) + 14px); bot
 body[data-obr="mapa"] #hlaska.videt { transform: translate(-50%, 0); }
 .fakt b { font-size: 1.08rem; white-space: nowrap; }
 
-/* Předčítání textu */
+/* Tlačítko vyprávění */
 .cist {
   display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 14px; padding: 7px 14px 7px 10px; min-height: 40px;
   border: 1.5px solid rgba(242, 201, 76, .55); border-radius: 999px; background: rgba(242, 201, 76, .1);
@@ -483,6 +495,11 @@ body[data-obr="mapa"] #hlaska.videt { transform: translate(-50%, 0); }
 .cist.cte .vlna { animation: vlna 1.1s ease-in-out infinite; }
 .cist.cte .vlna.druha { animation-delay: .25s; }
 @keyframes vlna { 50% { opacity: .25; } }
+.cist.nacita { opacity: .8; }
+.cist.nacita svg { animation: vlna 1s ease-in-out infinite; }
+
+/* Konfety po pověšení všech ozdob */
+.konfety { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
 .uspech .cist { margin: 2px auto 12px; }
 
 /* Upozornění: hra otevřená uvnitř Messengeru nebo Facebooku */

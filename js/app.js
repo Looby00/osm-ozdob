@@ -85,7 +85,7 @@ function pridejPenalizaci(min, druh = "napoveda") {
 const pfRok = () => { const d = new Date(); return d.getMonth() >= 9 ? d.getFullYear() + 1 : d.getFullYear(); };
 
 /* ---------- Zvuk: smyčky přes Web Audio, aby hrály bez mezery ---------- */
-const HUDBA_PRI_CTENI = 0.2;   // hlasitost hudby, zatímco se předčítá text
+const HUDBA_PRI_CTENI = 0.2;   // hlasitost hudby, zatímco běží vyprávění
 const Zvuk = {
   ctx: null, master: null, hudba: null, pozadi: null, zdroj: null, aktualni: null, chtene: null, cache: new Map(), efekty: {}, tiche: null, uspano: false,
   odemkni() {
@@ -99,9 +99,9 @@ const Zvuk = {
       this.master.gain.value = S.zvuk ? 1 : 0;
       this.master.connect(this.ctx.destination);
       this.hudba = this.ctx.createGain();
-      // Přes tenhle uzel se hudba ztiší do pozadí, když se předčítá text.
+      // Přes tenhle uzel se hudba ztiší do pozadí, když běží vyprávění.
       this.pozadi = this.ctx.createGain();
-      this.pozadi.gain.value = Cteni.bezi ? HUDBA_PRI_CTENI : 1;
+      this.pozadi.gain.value = Vypraveni.bezi ? HUDBA_PRI_CTENI : 1;
       this.hudba.connect(this.pozadi);
       this.pozadi.connect(this.master);
     }
@@ -136,6 +136,7 @@ const Zvuk = {
     }
   },
   postavZnovu() {
+    Vypraveni.zastav();
     const id = this.chtene;
     try { this.ctx?.close().catch(() => {}); } catch { /* už je zavřený */ }
     this.ctx = this.master = this.hudba = this.pozadi = this.zdroj = this.aktualni = null;
@@ -208,7 +209,7 @@ const Zvuk = {
     S.zvuk = zap;
     uloz();
     if (zap) this.odemkni();
-    else this.tiche?.pause();
+    else { this.tiche?.pause(); Vypraveni.zastav(); }
     if (this.master) this.master.gain.setTargetAtTime(zap ? 1 : 0, this.ctx.currentTime, 0.08);
     ikonaZvuku();
   },
@@ -281,125 +282,84 @@ function ikonaZvuku() {
   b.innerHTML = S.zvuk ? IKONA_ZVUK : IKONA_TICHO;
   b.setAttribute("aria-label", S.zvuk ? "Vypnout zvuk" : "Zapnout zvuk");
 }
-/* ---------- Předčítání: text přečte český hlas telefonu, hudba hraje potichu dál ---------- */
+/* ---------- Vyprávění: namluvené příběhy (hlas Nikol z ElevenLabs), hudba mezitím hraje potichu ---------- */
 const IKONA_CIST = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="vlna" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="vlna druha" d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
-const Cteni = {
-  umi: "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function",
-  bezi: null,       // tlačítko, jehož text se právě čte
-  relace: null,     // značka právě běžícího čtení, ať staré události nezasahují do nového
-  hlidac: null,
-  fronta: [],       // věty ve frontě (držíme je, jinak je prohlížeč může zahodit dřív, než dočte)
-  // Český hlas, přednostně ženský a uložený v telefonu.
-  // false = telefon česky neumí, null = seznam hlasů se ještě nenačetl.
-  hlas() {
-    const vse = speechSynthesis.getVoices();
-    const cs = vse.filter((h) => /^cs([-_]|$)/i.test(h.lang));
-    if (!cs.length) return vse.length ? false : null;
-    const zena = /zuzana|iveta|vlasta|tereza|female|žen/i, muz = /jakub|anton[ií]n|\bmale\b|muž/i;
-    const body = (h) => (zena.test(h.name) ? 0 : muz.test(h.name) ? 4 : 2) + (h.localService ? 0 : 1);
-    return [...cs].sort((a, b) => body(a) - body(b))[0];
+const Vypraveni = {
+  bezi: null,       // tlačítko, jehož vyprávění právě hraje nebo se načítá
+  relace: null,     // značka právě běžícího vyprávění, ať staré události nezasahují do nového
+  zdroj: null,
+  buffery: new Map(),
+  nacti(soubor) {
+    let p = this.buffery.get(soubor);
+    if (!p) {
+      p = Zvuk.nacti(`audio/vypraveni/${soubor}.mp3`);
+      p.catch(() => { if (this.buffery.get(soubor) === p) this.buffery.delete(soubor); });
+      this.buffery.set(soubor, p);
+      // Rozbalený zvuk zabírá paměť, stačí poslední dvě vyprávění.
+      while (this.buffery.size > 2) this.buffery.delete(this.buffery.keys().next().value);
+    }
+    return p;
   },
-  // Text po větách. Některé prohlížeče dlouhý kus uprostřed utnou.
-  kusy(text) {
-    const vety = text.replace(/\s+/g, " ").match(/[^.!?…]+[.!?…]+["“”]?\s*|[^.!?…]+$/g) || [];
-    const kusy = [];
-    vety.forEach((v) => {
-      const k = kusy.length - 1;
-      if (k >= 0 && kusy[k].length + v.length < 180) kusy[k] += v;
-      else kusy.push(v);
-    });
-    return kusy.map((k) => k.trim()).filter(Boolean);
-  },
-  cti(tlacitko, text) {
+  async pust(tlacitko, soubor) {
     const stejne = this.bezi === tlacitko;
     this.zastav();
-    if (stejne || !this.umi) return;
-    const hlas = this.hlas();
-    if (hlas === false) { hlaska("Tento telefon nemá český hlas pro předčítání. Doinstalovat se dá v nastavení telefonu.", 6000); return; }
-    const kusy = this.kusy(text);
-    if (!kusy.length) return;
+    if (stejne) return;
+    // Kdo si pustí vyprávění, chce ho slyšet: vypnutý zvuk se zapne.
+    if (!S.zvuk) Zvuk.nastav(true);
+    else Zvuk.obnov();
+    if (!Zvuk.ctx) { hlaska("Tento prohlížeč neumí přehrát zvuk."); return; }
     const relace = (this.relace = {});
     this.bezi = tlacitko;
-    this.oznac(tlacitko, true);
+    this.oznac(tlacitko, "nacita");
     Zvuk.ztisitHudbu(true);
-    this.fronta = kusy.map((k, i) => {
-      const u = new SpeechSynthesisUtterance(k);
-      u.lang = "cs-CZ";
-      if (hlas) u.voice = hlas;
-      u.rate = 0.95;
-      u.onend = () => { if (i === kusy.length - 1 && this.relace === relace) this.dokonceno(); };
-      // Když jedna věta selže, zastaví se celé čtení, ať nepokračuje bez hudby ve správné hlasitosti.
-      u.onerror = () => { if (this.relace === relace) this.zastav(); };
-      return u;
-    });
-    this.fronta.forEach((u) => speechSynthesis.speak(u));
-    speechSynthesis.resume();
-    // Pojistka pro prohlížeče, které konec čtení neohlásí: hudba se nesmí zaseknout ztlumená.
-    clearInterval(this.hlidac);
-    setTimeout(() => {
+    let buf;
+    try { buf = await this.nacti(soubor); } catch {
       if (this.relace !== relace) return;
-      this.hlidac = setInterval(() => {
-        if (this.relace !== relace) clearInterval(this.hlidac);
-        else if (!speechSynthesis.speaking && !speechSynthesis.pending) this.dokonceno();
-      }, 1000);
-    }, 2000);
+      this.zastav();
+      hlaska("Vyprávění se nepodařilo načíst. Zkuste to znovu, až budete mít signál.", 4500);
+      return;
+    }
+    const ctx = Zvuk.ctx;
+    if (this.relace !== relace || !ctx || ctx.state === "closed") return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(Zvuk.master);
+    src.onended = () => { if (this.relace === relace) this.dokonceno(); };
+    src.start(ctx.currentTime + 0.05);
+    this.zdroj = src;
+    this.oznac(tlacitko, "hraje");
+    Zvuk.ztisitHudbu(true);
   },
   dokonceno() {
     const b = this.bezi;
-    this.bezi = this.relace = null;
-    clearInterval(this.hlidac);
-    this.fronta = [];
+    this.bezi = this.relace = this.zdroj = null;
     if (b) this.oznac(b, false);
     Zvuk.ztisitHudbu(false);
   },
   zastav() {
-    if (!this.umi || (!this.bezi && !speechSynthesis.speaking && !speechSynthesis.pending)) return;
-    const b = this.bezi;
-    this.bezi = this.relace = null;
-    clearInterval(this.hlidac);
-    this.fronta = [];
-    speechSynthesis.cancel();
-    if (b) this.oznac(b, false);
-    Zvuk.ztisitHudbu(false);
+    if (!this.bezi && !this.zdroj) return;
+    const src = this.zdroj;
+    this.dokonceno();
+    try { src?.stop(); } catch { /* už dohrálo */ }
   },
-  oznac(b, cte) {
-    b.classList.toggle("cte", cte);
-    b.setAttribute("aria-pressed", String(cte));
+  oznac(b, stav) {
+    b.classList.toggle("cte", stav === "hraje");
+    b.classList.toggle("nacita", stav === "nacita");
+    b.setAttribute("aria-pressed", String(!!stav));
     const t = $("span", b);
-    if (t) t.textContent = cte ? "Zastavit čtení" : "Přečíst nahlas";
+    if (t) t.textContent = stav === "nacita" ? "Načítám vyprávění…" : stav ? "Zastavit vyprávění" : "Přehrát vyprávění";
   },
 };
-// Chrome načte seznam hlasů až na první dotaz.
-if (Cteni.umi) speechSynthesis.getVoices();
-const tlacitkoCteni = (co) => (Cteni.umi
-  ? `<button class="cist" type="button" data-akce="cist" data-co="${co}" aria-pressed="false">${IKONA_CIST}<span>Přečíst nahlas</span></button>`
-  : "");
-// Co se přečte: stejné texty, jaké jsou na obrazovce.
-const TEXTY_CTENI = {
-  prolog: () => ["Strom bez ozdob.", ...UVOD],
-  stanoviste: (id) => {
-    const st = STANOVISTE[id - 1], u = st.uloha, t = [`${st.titul}.`, ...st.pribeh];
-    if (S.hotovo.includes(id)) return t;
-    t.push(`Úloha: ${u.popis}.`);
-    if (u.typ === "volba") t.push(...u.vyroky.map(([kdo, co]) => `${kdo} říká: ${co}`), u.zadani[0]);
-    else t.push(...u.zadani);
-    return t;
-  },
-  uspech: (id) => {
-    const st = STANOVISTE[id - 1];
-    return [`Máte ${AKUZATIV[st.ozdoba]}!`, ...st.po, `Kde chce viset: ${st.prani}`];
-  },
-  finale: () => ["Rozsviťte strom.", ...FINALE.pred, FINALE.navod],
-  konec: () => ["Strom svítí.", ...FINALE.konec],
-};
-function prectiNahlas(b) {
-  const [co, param] = (b.dataset.co || "").split(":");
-  const texty = TEXTY_CTENI[co];
-  if (texty) Cteni.cti(b, texty(Number(param)).join(" "));
+// Které vyprávění patří ke kterému tlačítku (soubory v audio/vypraveni).
+const tlacitkoVypraveni = (co) =>
+  `<button class="cist" type="button" data-akce="vypravet" data-co="${co}" aria-pressed="false">${IKONA_CIST}<span>Přehrát vyprávění</span></button>`;
+function prehrajVypraveni(b) {
+  const [co, id] = (b.dataset.co || "").split(":");
+  Vypraveni.pust(b, id ? `${co}-${id}` : co);
 }
 
+// Při přepnutí do jiné aplikace se zvuk uspí. Vyprávění se tím jen pozastaví a po návratu pokračuje.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) Cteni.zastav();
   if (!Zvuk.ctx) return;
   if (document.hidden) {
     Zvuk.uspano = true;
@@ -605,7 +565,7 @@ function zobraz(obr, param = null, historie = "push") {
   if (obr === "vysledek" && !S.finale.otevreno) obr = S.zacatek ? "mapa" : "uvod";
   if (obr !== "stanoviste") param = null;
 
-  Cteni.zastav();
+  Vypraveni.zastav();
   uklid.forEach((f) => { try { f(); } catch { /* nic */ } });
   uklid = [];
   aktualni = { obr, param };
@@ -615,7 +575,8 @@ function zobraz(obr, param = null, historie = "push") {
 
   const hra = ["mapa", "stanoviste", "finale"].includes(obr);
   const sKrabici = ["mapa", "stanoviste"].includes(obr);
-  lista.hidden = !hra;
+  lista.hidden = false;
+  lista.classList.toggle("jen-zvuk", !hra);
   krabice.hidden = !sKrabici;
   document.body.classList.toggle("hra", sKrabici);
   document.body.dataset.obr = obr;
@@ -729,6 +690,7 @@ function kopirovatOdkaz() {
   else hlaska(url, 8000);
 }
 function obrUvod() {
+  Zvuk.hraj("10-prejeme");
   const rozehrano = S.zacatek && !S.finale.otevreno;
   const ikony = ["darecek", "ptacek", "zvonecek", "andel"];
   obsah.innerHTML = `<section class="obrazovka uvod">
@@ -760,10 +722,14 @@ function obrUvod() {
 }
 
 function obrPribeh() {
-  obsah.innerHTML = `<section class="obrazovka">
-    <span class="stitek">Prolog</span>
-    <h2>Strom bez ozdob</h2>
-    ${tlacitkoCteni("prolog")}
+  Zvuk.hraj("11-snih");
+  obsah.innerHTML = `<section class="obrazovka prolog">
+    <div class="uvod-hero">${video("radnice")}</div>
+    <div class="uvod-titul">
+      <span class="stitek">Prolog</span>
+      <h2>Strom bez ozdob</h2>
+      ${tlacitkoVypraveni("prolog")}
+    </div>
     <div class="pribeh">${odstavce(UVOD)}</div>
     <div class="karta">
       <label for="tym"><h3>Jak se jmenuje váš tým?</h3></label>
@@ -773,6 +739,7 @@ function obrPribeh() {
     <p class="tlumeny mensi">Čas se začne počítat, jakmile klepnete na tlačítko.</p>
     <button class="btn plny" data-akce="start">Jdeme na to</button>
   </section>`;
+  pustVidea();
 }
 function startHry() {
   S.tym = ($("#tym")?.value || "").trim().slice(0, 28);
@@ -965,7 +932,7 @@ function obrStanoviste(param) {
   Zvuk.hraj(st.hudba);
   obsah.innerHTML = `<section class="obrazovka">
     <div class="st-hlava">${video(st.video)}</div>
-    <div class="st-titul"><span class="stitek">${id}/8 · ${st.nazev}</span><h2>${st.titul}</h2><p class="misto">${cap(st.misto)}</p>${tlacitkoCteni(`stanoviste:${id}`)}</div>
+    <div class="st-titul"><span class="stitek">${id}/8 · ${st.nazev}</span><h2>${st.titul}</h2><p class="misto">${cap(st.misto)}</p>${tlacitkoVypraveni(`stanoviste:${id}`)}</div>
     <div class="pribeh">${odstavce(st.pribeh)}</div>
     <div id="uloha"></div>
   </section>`;
@@ -982,7 +949,7 @@ function vykresliUlohu(st) {
   $("#uloha").innerHTML = `<div class="karta uloha" id="uloha-karta">
     <span class="stitek">Úloha</span>
     <h3>${u.popis}</h3>
-    ${u.typ === "volba" ? "" : `<div class="zadani ${st.id === 3 ? "verse" : ""}">${odstavce(u.zadani)}</div>`}
+    <div class="zadani ${st.id === 3 ? "verse" : ""}">${odstavce(u.zadani)}</div>
     <div id="interakce"></div>
     <p class="zprava" id="zprava" role="status" aria-live="polite"></p>
     <div class="napovedy" id="napovedy"></div>
@@ -1055,7 +1022,7 @@ const TYPY = {
           <span class="tvar" aria-hidden="true">${TVAR[kdo] || "?"}</span>
           <span><b>${kdo}</b><span class="bublina">„${co}“</span></span>
         </button>`).join("")}</div>
-      <p class="otazka">${u.zadani[0]} Klepněte na zvíře a pak na tlačítko.</p>
+      <p class="otazka">${u.otazka}</p>
       <button class="btn plny" type="button" id="over" disabled>Vyberte zvíře</button>`;
     el.addEventListener("click", (e) => {
       const z = e.target.closest(".zvire");
@@ -1066,7 +1033,7 @@ const TYPY = {
       b.disabled = false;
       b.textContent = `Rybku má ${vyber.toLowerCase()}`;
     });
-    $("#over", el).addEventListener("click", () => (vyber === u.spravne ? vyreseno(st) : spatne(`${vyber} rybku nemá. Zkuste spočítat, kolik zvířat by pak lhalo.`)));
+    $("#over", el).addEventListener("click", () => (vyber === u.spravne ? vyreseno(st) : spatne(u.spatne.replace("{kdo}", vyber))));
   },
 
   chyby(st, el) {
@@ -1076,7 +1043,6 @@ const TYPY = {
         <img src="${u.obrazek}" alt="Ptáčkova kresba Pražské brány" draggable="false"></div></div>
       <div class="chyby-stav">
         <span class="tecky" id="tecky" aria-label="Nalezené chyby">${u.chyby.map(() => "<i></i>").join("")}</span>
-        <button type="button" class="btn druhy maly" id="zoom">Přiblížit</button>
       </div>`;
     const plocha = $("#plocha", el);
     const tecky = () => $$("#tecky i", el).forEach((t, i) => t.classList.toggle("ano", i < nalez.size));
@@ -1127,10 +1093,6 @@ const TYPY = {
       Zvuk.bum();
       if (o) hlaska(`${o.text} Stojí to minutu.`, 3800);
       else if (!vedleVysvetleno) { vedleVysvetleno = true; hlaska("Tady chyba není. Každé klepnutí vedle přidá minutu.", 4200); }
-    });
-    $("#zoom", el).addEventListener("click", (e) => {
-      const z = plocha.classList.toggle("zoom");
-      e.currentTarget.textContent = z ? "Oddálit" : "Přiblížit";
     });
   },
 
@@ -1299,7 +1261,7 @@ function vykresliUspech(st, animace) {
     <span class="stitek">${animace ? "Vyřešeno" : "Hotovo"}</span>
     <div class="velka-ozdoba" id="velka">${ozdobaSVG(st.ozdoba, o.nazev)}</div>
     <h3>Máte ${AKUZATIV[st.ozdoba]}!</h3>
-    ${tlacitkoCteni(`uspech:${st.id}`)}
+    ${tlacitkoVypraveni(`uspech:${st.id}`)}
     <div class="pribeh-text">${odstavce(st.po)}</div>
     <div class="prani"><b>Kde chce viset</b>${st.prani}</div>
     <button class="btn plny" type="button" data-akce="mapa">${posledni ? "Na mapu, ke stromu" : "Na mapu, k další ozdobě"}</button>
@@ -1429,7 +1391,7 @@ function obrFinale() {
   Zvuk.hraj(FINALE.hudba);
   const otevreno = S.finale.otevreno;
   obsah.innerHTML = `<section class="obrazovka finale">
-    <div class="st-titul" style="margin-top:0"><span class="stitek">Finále</span><h2>Rozsviťte strom</h2>${otevreno ? "" : tlacitkoCteni("finale")}</div>
+    <div class="st-titul" style="margin-top:0"><span class="stitek">Finále</span><h2>Rozsviťte strom</h2>${otevreno ? "" : tlacitkoVypraveni("finale")}</div>
     <div class="pribeh" id="f-pred">${odstavce(FINALE.pred)}</div>
     <div class="finale-strom ${otevreno ? "sviti hned hotovo" : ""}" id="strom">
       <img class="zaklad" src="media/strom.jpg" alt="Vánoční strom s betlémem na Husově náměstí">
@@ -1585,11 +1547,69 @@ function povesJednu() {
 }
 function vseVisi(ted) {
   if (!S.konec) { S.konec = Date.now(); dokonciUlohu("strom"); uloz(); tik(); }
+  if (ted) konfety();
   $("#f-ovladani").hidden = true;
   $(`.na-strome[data-o="darecek"]`)?.classList.add("darek-pulz");
   $("#f-dal").innerHTML = `<div class="karta"><div class="pribeh-text"><p>${FINALE.otevrit}</p></div>
     <button class="btn plny cerveny" type="button" data-akce="otevrit-darek">Otevřít dáreček</button></div>`;
   if (ted) setTimeout(() => $("#f-dal").scrollIntoView({ behavior: "smooth", block: "end" }), 500);
+}
+// Konfety se rozletí ze spodních rohů obrazovky a pomalu se snesou dolů.
+function konfety() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas");
+  c.className = "konfety";
+  c.setAttribute("aria-hidden", "true");
+  document.body.append(c);
+  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = W * dpr;
+  c.height = H * dpr;
+  const g = c.getContext("2d");
+  g.scale(dpr, dpr);
+  const barvy = ["#f2c94c", "#ffe08a", "#c8231f", "#2e8b57", "#fdf6e3", "#5aa9e6", "#f08cae"];
+  const castice = [];
+  const davka = (x, smer) => {
+    for (let i = 0; i < 80; i++) {
+      const uhel = smer + (Math.random() - 0.5) * 0.9, v = 13 + Math.random() * 13;
+      castice.push({
+        x, y: H * 0.8, vx: Math.cos(uhel) * v, vy: Math.sin(uhel) * v,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3,
+        f: Math.random() * 6.3, barva: barvy[i % barvy.length], kruh: Math.random() < 0.2,
+      });
+    }
+  };
+  davka(-10, -1.05);
+  davka(W + 10, -Math.PI + 1.05);
+  const zacatek = performance.now();
+  let pred = zacatek;
+  const krok = (t) => {
+    const k = Math.min(3, (t - pred) / 16.7), cas = t - zacatek;
+    pred = t;
+    g.clearRect(0, 0, W, H);
+    g.globalAlpha = cas > 4200 ? Math.max(0, 1 - (cas - 4200) / 900) : 1;
+    let zive = 0;
+    castice.forEach((p) => {
+      const brzda = 0.955 ** k;
+      p.vx *= brzda;
+      p.vy = p.vy * brzda + 0.14 * k;
+      p.f += 0.11 * k;
+      p.r += p.vr * k;
+      p.x += (p.vx + Math.sin(p.f) * 0.7) * k;
+      p.y += p.vy * k;
+      if (p.y > H + 20) return;
+      zive++;
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.r);
+      g.fillStyle = p.barva;
+      if (p.kruh) { g.beginPath(); g.arc(0, 0, p.w / 2.6, 0, 6.3); g.fill(); }
+      else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.cos(p.f));
+      g.restore();
+    });
+    if (zive && cas < 5100) requestAnimationFrame(krok);
+    else c.remove();
+  };
+  requestAnimationFrame(krok);
 }
 function pridejRaka(hned) {
   const pod = HACKY.find((h) => h.patro === "pod");
@@ -1659,7 +1679,7 @@ function konecText(animace) {
   if (!el) return;
   el.insertAdjacentHTML("beforeend", `<div class="karta" id="f-konec">
     <span class="stitek">Hotovo</span><h3>Strom svítí</h3>
-    ${tlacitkoCteni("konec")}
+    ${tlacitkoVypraveni("konec")}
     <div class="pribeh-text">${odstavce(FINALE.konec)}</div>
     <button class="btn plny" type="button" data-akce="vysledek">Váš čas a poděkování</button></div>`);
   if (animace) setTimeout(() => $("#f-konec")?.scrollIntoView({ behavior: "smooth", block: "start" }), 1800);
@@ -1868,7 +1888,6 @@ function vykresliZebricek(j) {
   ol.innerHTML = h;
   const p = $("#poradi");
   if (S.zapis && j.poradi) p.textContent = `Jste na ${j.poradi}. místě z ${j.celkem} ${tymu(j.celkem)}.`;
-  else if (j.celkem) p.textContent = `V tabulce je ${j.celkem} ${j.celkem === 1 ? "tým" : j.celkem < 5 ? "týmy" : "týmů"}.`;
   else p.textContent = "";
 }
 async function zapisVysledek(e) {
@@ -2036,7 +2055,7 @@ const AKCE = {
   "otevrit-darek": otevritDarek,
   strom: () => zobraz("finale"),
   sdilet, ulozit, "ulozit-qr": ulozitQR, kopirovat: kopirovatUcet,
-  cist: prectiNahlas, "kopirovat-odkaz": kopirovatOdkaz,
+  vypravet: prehrajVypraveni, "kopirovat-odkaz": kopirovatOdkaz,
 };
 function snih() {
   let h = "";
@@ -2077,7 +2096,7 @@ function init() {
   ["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, zapamatujZvuk, { capture: true, passive: true }));
   const odemkniZvuk = (e) => {
     if (e.type === "pointerdown" && e.pointerType !== "mouse") return;
-    if (S.zacatek && S.zvuk) Zvuk.obnov();
+    if (S.zvuk) Zvuk.obnov();
   };
   ["pointerdown", "touchend", "click", "keydown"].forEach((t) => document.addEventListener(t, odemkniZvuk, { capture: true, passive: true }));
   setInterval(tik, 1000);

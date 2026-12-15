@@ -130,14 +130,16 @@ export const STANOVISTE = [
       "V Čermákových sadech stojí socha prezidenta Masaryka. Fontánu před ní na zimu vypouštějí. Dnes v noci je ale zázrakem plná ledu a dá se na ní bruslit.",
       "Zlatá rybka sem dohopkala po sněhu, což pro rybu není žádná legrace. Někdo jí řekl, že ryby mají v Česku o Vánocích hlavní roli. Teprve cestou jí došlo, co ta role obnáší, a schovala se pod led.",
       "Pod ledem už ale rybka není. Ze sněhu u fontány vykukují tři zvířata z rakovnického potoka: vydra, nutrie a kapybara. V Rakovníku se dodnes nikdo neshodne, které z nich v potoce opravdu žije, a tak pro jistotu přišla všechna tři. Jedno z nich má rybku schovanou za zády.",
-      "Masaryk se na ně z podstavce dívá a povzdechne si: „Nebát se a nekrást, říkal jsem. To první vám jde.“",
+      "Masaryk se na ně z podstavce dívá a povzdechne si: „Nebát se a nekrást, říkal jsem. To první vám jde.“ Pak se obrátí k vám: „Zeptejte se jich, co jedí. Kdo ryby jí, ten rybku vzal.“",
     ],
     uloha: {
-      typ: "volba", popis: "Jedno zvíře lže, zbylá dvě mluví pravdu",
-      vyroky: [["Vydra", "Já rybku nemám."], ["Nutrie", "Rybku má vydra."], ["Kapybara", "Nutrie mluví pravdu."]],
-      zadani: ["Kdo má rybku?"],
+      typ: "volba", popis: "Kdo má rybku?",
+      zadani: ["Masaryk radí: „Kdo ryby jí, ten rybku vzal.“ Co vám zvířata odpověděla?"],
+      vyroky: [["Vydra", "Já? Já teď držím dietu. Nejím vůbec nic."], ["Nutrie", "Já jím trávu, listí a kořínky. Ryba by mi nechutnala."], ["Kapybara", "Já jím jen rostliny. Nejradši trávu u vody."]],
+      otazka: "Klepněte na zvíře, které má rybku, a pak na tlačítko.",
+      spatne: "{kdo} rybku nemá. Jí jen rostliny.",
       moznosti: ["Vydra", "Nutrie", "Kapybara"], spravne: "Vydra", reseni: "Vydra",
-      napovedy: ["Kapybara říká totéž co nutrie. Kdyby nutrie lhala, lhala by i kapybara, a lže jen jedno zvíře.", "Nutrie mluví pravdu. Kdo má tedy podle ní rybku?"],
+      napovedy: ["Co jedí nutrie a kapybara? Dala by si některá z nich rybu?", "Nutrie i kapybara jedí jen rostliny. Ryby v potoce loví jen jedno z těch tří zvířat."],
     },
     po: ["Vydra vrátí rybku a tváří se, že ji jen hlídala. Masaryk spokojeně pokývá hlavou.", "Rybka se vám v krabici třese ještě dlouho. „Kapr,“ šeptá, „já nejsem kapr.“"],
     prani: "Nahoru mě nedávejte, z výšky se mi točí hlava. Dolů taky ne, tam by si mě každý prohlížel a vzpomněl si na kapra.",
@@ -248,7 +250,7 @@ export const FINALE = {
     "Strom svítí a celé náměstí s ním. Ozdoby už zase visí, každá na svém místě, a tváří se, jako by se nic nestalo. Ještě dlouho si budou vyprávět, co v noci viděly. Koně, anděly, kluziště, bránu do Prahy, která do Prahy nevede, Čtenáře, svaté i Vysokou bránu shora.",
     "Teď jste je viděli i vy.",
   ],
-  diky: "Díky, že jste s námi prošli Rakovník. Vrátili jste na strom osm ozdob a jednoho raka navíc, což se v tomhle městě počítá dvojnásob. Přejeme vám krásné Vánoce, hodně klidu, dobré jídlo a lidi, se kterými je radost chodit i po zmrzlém městě. A do nového roku hlavně zdraví. Ať vám nic neuteče, ani ozdoby.",
+  diky: "Děkujeme, že jste s námi prošli Rakovník. Vrátili jste na strom osm ozdob a jednoho raka navíc, což se v tomhle městě počítá dvojnásob. Přejeme vám krásné Vánoce plné klidu a do nového roku hlavně zdraví. Ať vám nic neuteče, ani ozdoby!",
   prispevek: "Hra je zdarma a vznikla ve volném čase. Jestli vás bavila a chcete tvůrce podpořit, naskenujte QR kód v aplikaci své banky. Částka 50 Kč je předvyplněná a v bance ji můžete změnit.",
 };
 
@@ -290,6 +292,7 @@ export const PREKVAPENI = {
     { x: 28, y: 61, r: 9, zvuk: "brusle", text: "Šššik!" },
     { x: 79, y: 62, r: 11, zvuk: "sklo", text: "Cink!" },
     { x: 58, y: 11, r: 6, zvuk: "noc", text: "Hú hú" },
+    { x: 23.5, y: 51.5, r: 3.5, zvuk: "neustupujte", text: "Neustupujte zlu!", navic: [[23.5, 56, 3.5]] },
   ],
   "prazska-brana": [
     { x: 78.5, y: 18, r: 5, zvuk: "vrabec", text: "Píp píp" },
@@ -310,9 +313,11 @@ export const PREKVAPENI = {
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
   ],
   morak: [
-    { x: 68, y: 25, r: 6, zvuk: "uzas", text: "Óóóó!", navic: [[68, 35, 6], [70, 46, 8], [71, 56, 9]] },
+    { x: 67, y: 20.5, r: 4.5, zvuk: "uzas", text: "Óóóó!" },
     { x: 29, y: 53, r: 6, zvuk: "zvony", text: "Bim bam" },
     { x: 75, y: 13, r: 6, zvuk: "noc", text: "Hú hú" },
+    // Sníh na zemi: celé popředí a ulice vlevo, kromě podstavce sloupu.
+    { x: 30, y: 80, r: 12, zvuk: "slapani", text: "Ťapy ťap", navic: [[12, 72, 10], [40, 70, 8], [22, 64, 6], [6, 64, 5], [10, 88, 10], [50, 89, 10], [70, 88, 10], [90, 88, 10], [25, 97, 8], [60, 97, 8], [85, 97, 8]] },
   ],
   strom: [
     { x: 8, y: 77, r: 6, zvuk: "krava", text: "Búúú" },
@@ -353,6 +358,7 @@ const ZVUKY = [
   ["užaslé óóó, 1. hlas", "LL-Q1860 (eng)-Grendelkhan-ooh.wav", "Grendelkhan", "CC0"],
   ["2. hlas", "LL-Q1860 (eng)-Wodencafe-ooh.wav", "Wodencafe", "CC0"],
   ["3. hlas", "LL-Q1860 (eng)-Flame, not lame-ooh-wee.wav", "Flame, not lame", "CC0"],
+  ["kroky ve sněhu", "Walking through snow.mp3", "Lukas Beck", "CC BY 4.0"],
 ];
 const odkaz = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
 const zvukyZdroje = ZVUKY.map(([co, soubor, autor, lic]) =>
@@ -363,6 +369,7 @@ export const ZDROJE = [
   "Zvonková verze Narodil se Kristus Pán podle notového zápisu z české Wikipedie (CC BY-SA 4.0).",
   "Ostatní koledy jsou vlastní úpravy podle volných MIDI souborů Rabanus Flavus z Wikimedia Commons (CC0).",
   `Zvuky ve skrytých překvapeních: ${zvukyZdroje}. Všechny pocházejí z Wikimedia Commons a pro hru jsou zkrácené a upravené. Hodiny, zvonkohra, trubky, sníh a další zvuky jsou vlastní.`,
+  `Vyprávění: hlas Nikol z ${odkaz("https://elevenlabs.io", "ElevenLabs")}.`,
   "Mapa: © přispěvatelé OpenStreetMap (ODbL), knihovna Leaflet.",
   "Příběh, obrázky a aplikace: tvůrce hry Osm ozdob pro Rakovník.",
 ];
@@ -371,6 +378,7 @@ export const ZDROJE = [
 export const HUDBA = {
   "01-nesem": 64.817, "02-rolnicky": 55.3545, "03-ticha-noc": 111.0609, "04-jedlicko": 46.2762,
   "05-vaclav": 76.3903, "06-adeste": 136.0159, "07-chtic": 37.0, "08-narodil-zvonky": 41.7391, "09-narodil": 31.2,
+  "10-prejeme": 62.087, "11-snih": 80.6901,
 };
 
 // Pěší trasa radnice → stanoviště → strom (OpenStreetMap, z mapa-trasy.html).

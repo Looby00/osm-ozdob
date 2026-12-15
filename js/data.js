@@ -247,7 +247,7 @@ export const FINALE = {
   ],
   navod: "Přetáhněte ozdobu z krabice na její místo na stromě. Jde to i klepnutím, nejdřív na ozdobu a pak na místo. Když ozdobu pověsíte jinam, než chce, vrátí se do krabice a přidá vám minutu.",
   napovedy: ["Připomene, co která ozdoba říkala.", "Pověsí jednu ozdobu na správné místo."],
-  otevrit: "Dáreček pod stromem se zavrtí. „Tak, a teď já,“ řekne. „Rozbal mě! Pokud tam jsou ponožky, předstírejte radost.“",
+  otevrit: "Dáreček pod stromem se zavrtí. „Tak, a teď já,“ řekne. „Rozbalte mě! Pokud tam jsou ponožky, předstírejte radost.“",
   rak: [
     "Uvnitř nejsou ponožky. Je tam malý skleněný rak.",
     "„Rakovník bez raka?“ usměje se dáreček. „To by nešlo. Lidi tu přece podepisovali petici, ať se raci vrátí. Tak jednoho vracíme.“",

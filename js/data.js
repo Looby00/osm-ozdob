@@ -219,10 +219,10 @@ export const STANOVISTE = [
     dalsi: 321,
   },
   {
-    id: 8, nazev: "Morový sloup", titul: "Zvoneček na řetězu", misto: "morový sloup na Husově náměstí", kam: "k morovému sloupu",
+    id: 8, nazev: "Mariánský sloup", titul: "Zvoneček na řetězu", misto: "Mariánský sloup na Husově náměstí", kam: "k Mariánskému sloupu",
     lat: 50.10403, lng: 13.73108, video: "morak", hudba: "08-narodil-zvonky", ozdoba: "zvonecek",
     pribeh: [
-      "Morový sloup postavili Rakovničtí jako poděkování, že je minula morová nákaza. Nahoře stojí Panna Marie a pod ní svatí, kteří odjakživa hlídají město.",
+      "Mariánský sloup postavili Rakovničtí v roce 1749. Často se mu říká morový, ale to je omyl. Nahoře stojí Panna Marie s Ježíškem a pod ní čtyři svatí: Václav, Vít, Prokop a Vojtěch. Hlídají město už skoro tři sta let.",
       "Zvoneček sem přiběhl, protože chtěl slyšet velké zvony. Jenže zvonice je u kostela a tady je jen ticho a sníh. Bylo mu to tak trapné, že se schoval a stydí se vylézt.",
       "Svatí ho prozradit nechtějí, kamarádství je kamarádství. Dají vám jen hádanku. Kdo ji uhodne, ten zvonečka najde.",
     ],

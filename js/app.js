@@ -738,7 +738,7 @@ function obrPribeh() {
     <div class="karta">
       <label for="tym"><h3>Jak se jmenuje váš tým?</h3></label>
       <p class="tlumeny mensi">Nepovinné. Jméno se objeví na obrázku, který na konci můžete sdílet, a v tabulce výsledků, pokud se do ní zapíšete.</p>
-      <input id="tym" class="pole" maxlength="28" autocomplete="off" placeholder="Třeba Rakovničtí raci" value="${esc(S.tym)}">
+      <input id="tym" class="pole" maxlength="28" autocomplete="off" placeholder="Např. Rakovničtí raci" value="${esc(S.tym)}">
     </div>
     <p class="tlumeny mensi">Čas se začne počítat, jakmile klepnete na tlačítko.</p>
     <button class="btn plny" data-akce="start">Jdeme na to</button>
